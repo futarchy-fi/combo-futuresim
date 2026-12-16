@@ -4,8 +4,9 @@ import json
 
 import pytest
 
-from src.catalogue import DEVELOPMENT_END, START, END, HISTORICAL, historical_rows, proposals, write_table
-from src.historical import MODEL, build, evidence, generate, queries, screen, valid, verify_terms
+from src.catalogue import (DEVELOPMENT_END, START, END, HISTORICAL, GPT4O, GPT4O_START,
+                           GPT4O_END, GPT4O_DIR, historical_rows, proposals, write_table)
+from src.historical import MODEL, build, evidence, generate, queries, request, screen, valid, verify_terms
 from src.selection import digest
 
 
@@ -105,38 +106,69 @@ def test_archive_cutoff_terms_and_challenge():
         screen(q, [], result, None)
 
 
-def test_historical_release_and_public_projection():
-    rows = list(historical_rows())
-    summaries = list(map(json.loads, (HISTORICAL / "days.jsonl").read_text().splitlines()))
-    assert len(summaries) == (END - START).days + 1
+def test_pinned_gpt4o_and_release_boundary(tmp_path):
+    release = GPT4O_START - timedelta(days=1)
+    with pytest.raises(ValueError, match="predate"):
+        generate(release, GPT4O, {}, [], None, None)
+    with pytest.raises(ValueError, match="window"):
+        list(build(tmp_path, release, model=GPT4O))
+    with pytest.raises(ValueError, match="Unsupported"):
+        request("x", GPT4O_START, "writer", "gpt-4o")
+    with pytest.raises(ValueError):
+        list(proposals(GPT4O_START))
+    for role in ("scout", "writer", "reviewer", "screen"):
+        assert request("x", GPT4O_START, role, GPT4O)["model"] == GPT4O
+    q = dict(draft(target_date="2024-08-28"), id="agent-test", created_at=str(GPT4O_START), model=GPT4O)
+    with pytest.raises(ValueError, match="screen response"):
+        screen(q, [], search(q["question"], GPT4O_START), lambda req: response({}))
+
+
+@pytest.mark.parametrize("directory,model,start,end", [
+    (HISTORICAL, MODEL, START, END), (GPT4O_DIR, GPT4O, GPT4O_START, GPT4O_END),
+])
+def test_historical_release_and_public_projection(directory, model, start, end):
+    rows = list(historical_rows(directory))
+    summaries = list(map(json.loads, (directory / "days.jsonl").read_text().splitlines()))
+    assert len(summaries) == (end - start).days + 1
     assert len({q["id"] for q, _, _ in rows}) == len(rows)
     assert [q["id"] for q, _, _ in rows] == [k for s in summaries for k in s["accepted"]]
     assert any(not s["accepted"] for s in summaries)
     last = None
     for i, s in enumerate(summaries):
-        day = START + timedelta(days=i)
-        assert s["day"] == str(day) and s["model"] == MODEL and s["previous_sha256"] == last
+        day = start + timedelta(days=i)
+        assert s["day"] == str(day) and s["model"] == model and s["previous_sha256"] == last
         last = digest(s)
         today = [(q, status) for q, status, _ in rows if q["created_at"] == str(day)]
         assert digest([q for q, _ in today]) == s["questions_sha256"]
         view = list(proposals(day, historical=True))
         assert [q["id"] for q in view] == [q["id"] for q, status in today if status == "pass"]
-        assert not view or day > DEVELOPMENT_END
+        assert not view or not START <= day <= DEVELOPMENT_END
         assert all(set(q) == {"id", "domain", "created_at", "target_date", "question", "kind",
                               "outcomes", "resolution_criteria"} for q in view)
         for q, status in today:
-            assert q["id"].startswith(f"agent-{day}-") and q["model"] == MODEL
+            assert q["id"].startswith(f"agent-{day}-") and q["model"] == model
             assert 10 <= (date.fromisoformat(q["target_date"]) - day).days <= 30
             assert 0 < q["support"] < len(q["sources"])
             for source in q["sources"]:
                 assert datetime.fromisoformat(source["published_at"]) <= datetime.fromisoformat(
                     source["retrieved_as_of"]) == datetime.fromisoformat(f"{day}T23:59:59Z")
-    assert len(rows) == 161 and sum(status == "pass" for _, status, _ in rows) == 28
-    assert sum(status == "development" for _, status, _ in rows) == 3
-    assert any(status == "review" and "Nikkei" in q["question"] for q, status, _ in rows)
+    if model == MODEL:
+        assert len(rows) == 161 and sum(status == "pass" for _, status, _ in rows) == 28
+        assert sum(status == "development" for _, status, _ in rows) == 3
+        assert any(status == "review" and "Nikkei" in q["question"] for q, status, _ in rows)
+    else:
+        assert len(rows) == 26 and sum(status == "pass" for _, status, _ in rows) == 7
+        assert {status for _, status, _ in rows} == {"pass", "review"}
+        assert any(status == "review" and "Francine" in q["question"] for q, status, _ in rows)
+        for (q, status, _), line in zip(rows, (directory / "audit.jsonl").read_text().splitlines(), strict=True):
+            audit = json.loads(line)
+            close = datetime.fromisoformat(q["created_at"] + "T23:59:59Z")
+            assert all(datetime.fromisoformat(item["published_at"]) <= close for item in audit["sources"])
+            if audit.get("hold_source"):
+                assert status == "review" and audit["hold"]
     table = StringIO()
-    write_table(table, historical=True)
-    assert table.getvalue() == (HISTORICAL / "browse.csv").read_text(encoding="utf-8")
+    write_table(table, historical=True, directory=directory)
+    assert table.getvalue() == (directory / "browse.csv").read_text(encoding="utf-8")
 
 
 def test_mismatched_or_late_audit_cannot_release_a_draft(tmp_path):

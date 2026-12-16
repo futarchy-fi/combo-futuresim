@@ -1,6 +1,6 @@
 # combo-futuresim
 
-Two catalogues cover the same 88-day [FutureSim window](https://github.com/OpenForecaster/futuresim/blob/908322f/configs/minimalHarness/aljazeera2026Q1_codex_gpt55_lancedb_search.yaml), December 31, 2025 through March 28, 2026.
+[GPT-4o's first 55 days](data/gpt-4o-2024-08-06/browse.csv) cover August 7 through September 30, 2024. Two other catalogues cover the 88-day [FutureSim window](https://github.com/OpenForecaster/futuresim/blob/908322f/configs/minimalHarness/aljazeera2026Q1_codex_gpt55_lancedb_search.yaml), December 31, 2025 through March 28, 2026.
 
 [Model cutoffs](data/models.csv) · [Access and cutoff tests](data/checks.csv) · [General capability](data/eci.csv) · [Forecasting](data/forecastbench.csv) · [Question writing](data/writing.csv) · [How to compare models](#comparing-models)
 
@@ -10,8 +10,23 @@ Two catalogues cover the same 88-day [FutureSim window](https://github.com/OpenF
 
 | Questions | Who chose the events and terms? | Available now |
 | --- | --- | --- |
-| [Historical agents](data/2026Q1/historical/browse.csv) | A 2025 model working forward one day at a time | 161 first-review proposals, 28 screened for forecasting, no rulings yet |
+| [GPT-4o, 2024](data/gpt-4o-2024-08-06/browse.csv) | The August 6 snapshot working forward from the next day | 26 first-review proposals, 7 screened for forecasting, no rulings yet |
+| [Historical agents, Q1](data/2026Q1/historical/browse.csv) | A 2025 model working forward one day at a time | 161 first-review proposals, 28 screened for forecasting, no rulings yet |
 | [Curated](data/2026Q1/browse.csv) | A retrospectively designed calendar and templates ranked against dated evidence | 306 proposals, 234 blind passes, 287 with supplemental evidence |
+
+## GPT-4o after release
+
+[OpenAI](https://developers.openai.com/api/docs/models/gpt-4o) lists October 1, 2023 as the knowledge cutoff. [LLMLagBench](https://arxiv.org/pdf/2511.12116#page=8) found a break on October 29 for this exact version. The model evaded about 99% of the later news questions. A [separate coding study](https://arxiv.org/pdf/2608.02985#page=11) detected a change at October 2023 and none at five other tested dates. Together they support an approximate month. Neither identifies the last fact the model learned. We start after the fixed version appeared on August 6, 2024 to reduce the risk of later tuning leaking into earlier questions.
+
+For example, on September 8 the model asked whether the ECB would announce a rate cut by September 29. To see that day's screened questions, run
+
+```sh
+python -m src.catalogue 2024-09-08 --historical --jsonl
+```
+
+The [55 daily records](data/gpt-4o-2024-08-06/days.jsonl) include empty days. Of 65 drafts, 48 met the input requirements and 26 passed the first review. All [26 original proposals](data/gpt-4o-2024-08-06/questions.jsonl) are binary. The [challenge and source checks](data/gpt-4o-2024-08-06/audit.jsonl) held eight. A retrospective check of the terms and dated evidence held another eleven, marked with `hold_source`. It could only exclude drafts. The seven remaining questions have no assigned outcomes. Several depend on what a particular publisher reports. Treat these as candidates for evaluation.
+
+The same daily procedure below used Epochal Time Portal and `gpt-4o-2024-08-06` in fresh contexts for all roles. The API returned that exact ID on all 177 calls in the replay. We cannot independently verify hosted weights or rule out later edits to archived headlines. A preliminary scout produced an overlong search before any writing. We shortened the query instructions. After the first 31 days we asked for clearer observation windows, a 21-day target and distinct rules for no report and an unavailable archive. Earlier questions stayed frozen. To verify the private archive use `build(archive, through, model="gpt-4o-2024-08-06")`.
 
 ## Historical agents
 
