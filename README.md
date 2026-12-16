@@ -8,7 +8,15 @@ Browse the [model catalogue](data/models.csv) or run `python -m src.models 2025-
 
 The generator checks supported model identifiers and the version returned by the provider. A date check says nothing about endpoint availability, prior messages, search terms, or the contents of retrieved documents. Keep the answer key and all later evidence outside the writer’s context.
 
-See [LLM Knowledge Cutoff Dates](https://github.com/HaoooWang/llm-knowledge-cutoff-dates) for reported dates, [Awesome Vintage LLMs](https://github.com/entanglr/awesome-vintage-llms) for historical models and [Knowledge Cutoff Benchmark](https://github.com/apoorvumang/knowledge-cutoff) for monthly recall tests. We can cite or repeat those tests for a specific model version. Poor recall after a date doesn’t rule out knowledge of a particular outcome.
+See [LLM Knowledge Cutoff Dates](https://github.com/HaoooWang/llm-knowledge-cutoff-dates) for reported dates, [Awesome Vintage LLMs](https://github.com/entanglr/awesome-vintage-llms) for historical models and [Knowledge Cutoff Benchmark](https://github.com/apoorvumang/knowledge-cutoff) for monthly recall tests. The [published results](https://github.com/apoorvumang/knowledge-cutoff/tree/958bd21df1a2346471453972232f930ff0791af4/docs) put GPT-4o’s estimated cutoff before the first month tested (January 2024). The [run used the alias](https://github.com/apoorvumang/knowledge-cutoff/blob/958bd21df1a2346471453972232f930ff0791af4/models.yaml) `gpt-4o`. We can’t assign that estimate to the November 2024 snapshot. Poor recall after a date doesn’t rule out knowledge of a particular outcome.
+
+### Daily sources for the next catalogue
+
+Start with the [FutureSim replay window](https://github.com/OpenForecaster/futuresim/blob/908322f/configs/minimalHarness/aljazeera2026Q1_codex_gpt55_lancedb_search.yaml) from December 31, 2025 through March 28, 2026. The median of the 330 original question durations was 10 days. Aim for roughly one to three weeks and keep questions that remain open at the end.
+
+`python -m src.daily_sources 2026-01-01 /path/to/private/archive --fetch` runs five date-based Epochal searches for calendars, news, financial markets, Metaculus and Polymarket. Omit `--fetch` for offline replay. Keep the archive and command output private. The searches use the same wording every day except for dates, so the operator need not choose events with hindsight.
+
+These are leads for a writer. A dated page can carry edits. For forecasting sites the reader strips the body, which can reveal final prices or answers. Verify the question was still open and the terms were already public. A scheduled release date can change. Keep the original terms and record the first public evidence separately. The 52-question pilot below used a different procedure.
 
 ## Why question timing matters
 
