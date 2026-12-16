@@ -360,3 +360,32 @@ def test_env_strict_visibility_dynamic_midseries_and_scoring(tmp_path: Path) -> 
     assert scores["pairwise_joint"]["time_weighted_combinatorial_lift"] > 0.0
     assert scores["conditional"]["n_triggered"] == 1
     assert scores["conditional"]["mean_triggered_brier"] == pytest.approx(0.05**2)
+
+
+def test_snapshot_date_is_stricter_than_reported_knowledge() -> None:
+    from src.models import BY_NAME, MODELS
+    assert len(BY_NAME) == len(MODELS)
+    for model in MODELS:
+        assert model.source.startswith("https://")
+        if model.snapshot:
+            assert not model.predates(model.snapshot)
+            assert model.predates("2026-12-16")
+        else:
+            assert not model.predates("2026-12-16")
+    for route in ("gpt-4o-2024-11-20", "openai/gpt-4o-2024-11-20"):
+        for day in ("2024-01-02", "2024-11-20"):
+            with pytest.raises(ValueError, match="snapshot"):
+                assert_model_cutoff_before(route, day)
+        assert assert_model_cutoff_before(route, "2024-11-21") == "2023-10-01"
+    assert not BY_NAME["talkie-1930-13b-it"].predates("1970-01-01")
+    with pytest.raises(ValueError):
+        assert_pre_2026_model("anthropic/claude-sonnet-4.5")
+
+
+def test_refuse_unexpected_model_before_using_its_questions(monkeypatch) -> None:
+    from io import BytesIO
+    from src import generate_dataset as gen
+    monkeypatch.setattr(gen, "load_secret", lambda *_: "test")
+    monkeypatch.setattr(gen.urllib.request, "urlopen", lambda *a, **kw: BytesIO(b'{"model":"different"}'))
+    with pytest.raises(ValueError, match="different"):
+        gen.call_chat_llm("gpt-4o-2024-11-20", "system", "user")

@@ -1,15 +1,21 @@
 # combo-futuresim
 
-**Leak-free ex-ante combinatorial forecasting benchmark and daily simulation environment.**
+**Experimental historical market simulator.** The 52 questions in v0.1 are drafts. Seven refer to February 29, 2026, and two oil supply rulings cite decisions from 2023. Use this release for testing the software. Question timing and outcomes still need review before scoring models.
 
-## Why vanilla FutureSim leaks
+### Which models predate a replay?
+
+Run `python -m src.models 2025-12-31` for a tab-separated catalogue with sources. The optional date tests whether a fixed version predates that day. A publisher’s knowledge cutoff can precede later tuning. For example, the November 2024 GPT-4o snapshot reports an October 2023 cutoff. We require the version itself to predate the day too. A reconstructed historical model like Talkie remains experimental. Its authors [report knowledge of post-1930 events](https://talkie-lm.com/).
+
+The generator checks supported model identifiers and the version returned by the provider. A date check says nothing about endpoint availability, prior messages, search terms, or the contents of retrieved documents. Keep the answer key and all later evidence outside the writer’s context.
+
+## Why question timing matters
 
 Retrospective forecasting benchmarks that author questions *after* the evaluation window ends suffer from **ex-post selection and trivia leakage**:
 - Question writers know which tail events happened, biasing base rates and phrasing toward realized outcomes.
 - Independent single-question evaluation ignores whether an agent models **joint dependence** across coupled events (e.g., an inflation print informing an FOMC rate decision, or US tariffs triggering retaliation).
 
-`combo-futuresim` fixes both:
-1. **Strictly ex-ante question generation:** Every question is created by a model whose knowledge cutoff is strictly before the question's `created_at` date (`MODEL_CUTOFFS[model] < created_at`), using **only** Epochal Time Portal search results gated at `Accept-Datetime: <created_at>T23:59:59Z`.
+The original pilot used these controls.
+1. **Strictly ex-ante question generation:** Every question is created by a model whose knowledge cutoff is strictly before the question's `created_at` date (a dated version must also predate the market), using **only** Epochal Time Portal search results gated at `Accept-Datetime: <created_at>T23:59:59Z`.
 2. **Dynamic mid-series question creation:** Coupled clusters open at `t0 = 2025-12-31` and spawn new follow-on questions at `t1 = 2026-01-20`, `t2 = 2026-02-15`, and `t3 = 2026-03-05`, reacting strictly to Time Portal news up to each checkpoint `t_k`.
 3. **Combinatorial structure & scoring:** Questions are grouped into causally coupled clusters with explicit `coupled_pairs` `(qid_a, qid_b, rationale)` and scored on marginal, pairwise-joint, conditional, and cluster-level proper scoring rules.
 
@@ -38,7 +44,7 @@ Retrospective forecasting benchmarks that author questions *after* the evaluatio
 | Metric | Value |
 | --- | --- |
 | Evaluation window | `2026-01-01` to `2026-03-31` |
-| Generator model (cutoff) | `gpt-4o-2024-11-20` (`2023-10-31`) |
+| Generator model (cutoff) | `gpt-4o-2024-11-20` (`2023-10-01`) |
 | Total binary questions | **52** |
 | Initial (`t0 = 2025-12-31`) | **28** |
 | Mid-series (`t1` / `t2` / `t3`) | **24** (9 at `2026-01-20`, 8 at `2026-02-15`, 7 at `2026-03-05`) |
