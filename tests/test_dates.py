@@ -15,6 +15,7 @@ def test_reject_impossible_deadline_in_prose(text):
 
 
 def test_complete_writer_inputs_and_open_end(tmp_path, monkeypatch):
+    monkeypatch.setenv("EPOCHAL_CACHE_DIR", "")  # This test changes the upstream response between requests.
     day = "2025-12-31"
     instant = day + "T23:59:59Z"
     raw = {"as_of": instant, "request_id": "sample",

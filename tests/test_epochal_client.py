@@ -196,3 +196,94 @@ def test_live_search_has_no_as_of_and_counts_calls(monkeypatch):
         assert response.request_id == "live-1"
         assert response.results[0]["snippet"] == "live"
     assert client.time_portal_calls == 0
+
+
+def test_archive_reuse_across_clients_offline_and_local_limits(monkeypatch, tmp_path):
+    day = "2026-01-03"
+    stamp = normalize_accept_datetime(day)
+    client = EpochalClient("private-key")
+    url = "https://example.test/article"
+
+    def post(path, payload, extra_headers):
+        assert extra_headers == {"Accept-Datetime": stamp}
+        if path == "/v1/time-portal/search":
+            return dict(as_of=stamp, request_id="s", results=[{"title": "a"}, {"title": "b"}])
+        assert path == "/v1/time-portal/fetch"
+        assert payload == dict(url=url, max_characters=100000)
+        return dict(as_of=stamp, request_id="p", status="success", url=url,
+                    published_at=stamp, content="article", truncated=False)
+
+    monkeypatch.setattr(client, "_post", post)
+    assert len(client.time_portal_search("news", day, 1).results) == 1
+    client.time_portal_fetch(url, day)
+    assert client.time_portal_calls == 2
+    monkeypatch.setattr(epochal_client, "load_secret", lambda *_: pytest.fail("requested a secret"))
+    replay = EpochalClient(offline=True)
+    assert len(replay.time_portal_search("news", stamp, 2).results) == 2
+    assert replay.time_portal_fetch(url, stamp)["content"] == "article"
+    assert (replay.cache_hits, replay.time_portal_calls) == (2, 0)
+    for miss in (lambda: replay.time_portal_search("News", day),
+                 lambda: replay.time_portal_search("news", day + "T12:00:00Z"),
+                 lambda: replay.time_portal_fetch(url, "2026-01-02"),
+                 lambda: replay.time_portal_fetch(url + "/other", day),
+                 lambda: replay.time_portal_fetch(url, day, max_characters=500),
+                 lambda: EpochalClient(base_url="https://other.test", offline=True).time_portal_search("news", day),
+                 lambda: replay.live_search("news")):
+        with pytest.raises(FileNotFoundError):
+            miss()
+    records = list(tmp_path.rglob("*.json"))
+    assert len(records) == 2
+    for p in records:
+        assert b"private-key" not in p.read_bytes()
+        assert p.stat().st_mode & 0o077 == 0
+
+
+def test_parallel_readers_pay_once_and_recheck_dates(monkeypatch, tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+    from time import sleep
+
+    def post(self, path, payload, extra_headers):
+        sleep(0.03)
+        return dict(as_of=extra_headers["Accept-Datetime"], results=[{"title": "a"}])
+
+    monkeypatch.setattr(EpochalClient, "_post", post)
+    clients = [EpochalClient("test") for _ in range(6)]
+    with ThreadPoolExecutor(6) as pool:
+        list(pool.map(lambda c: c.time_portal_search("query", "2026-01-03"), clients))
+    assert sum(c.time_portal_calls for c in clients) == 1
+    assert sum(c.cache_hits for c in clients) == 5
+    path, = tmp_path.rglob("*.json")
+    obj = json.loads(path.read_bytes())
+    obj["response"]["results"][0]["published_at"] = "2026-01-04T00:00:00Z"
+    path.write_text(json.dumps(obj))
+    with pytest.raises(ValueError, match="publication"):
+        EpochalClient(offline=True).time_portal_search("query", "2026-01-03")
+
+
+@pytest.mark.parametrize("change", [
+    {"as_of": "2026-01-04T23:59:59Z"}, {"status": "error"}, {"content": ""},
+    {"published_at": None}, {"published_at": "2026-01-04T00:00:00Z"}, {"url": "https://wrong.test"},
+])
+def test_failed_pages_do_not_poison_the_cache(monkeypatch, change):
+    stamp = "2026-01-03T23:59:59Z"
+    url = "https://example.test"
+    raw = dict(status="success", url=url, as_of=stamp, published_at=stamp, content="valid")
+    attempts = iter([raw | change, raw])
+    client = EpochalClient("test")
+    monkeypatch.setattr(client, "_post", lambda *a, **kw: next(attempts))
+    with pytest.raises(ValueError):
+        client.time_portal_fetch(url, stamp)
+    assert client.time_portal_fetch(url, stamp) == raw
+    assert client.time_portal_calls == 2
+
+
+def test_no_future_search_tail_cached_or_returned(monkeypatch):
+    stamp = "2026-01-03T23:59:59Z"
+    client = EpochalClient("test")
+    bad = {"as_of": stamp, "results": [{"title": "ok"}, {"published_at": "2026-01-04T00:00:00Z"}]}
+    good = {"as_of": stamp, "results": [{"title": "ok"}, {"title": "also ok"}]}
+    replies = iter([bad, good])
+    monkeypatch.setattr(client, "_post", lambda *a, **kw: next(replies))
+    assert client.time_portal_search("news", stamp, 1).results[0]["title"] == "ok"
+    assert client.time_portal_search("news", stamp, 2).results[1]["title"] == "also ok"
+    assert client.time_portal_calls == 2
