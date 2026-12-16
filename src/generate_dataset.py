@@ -1,6 +1,6 @@
 """Ex-ante combinatorial forecasting dataset generator for Q1 2026.
 
-Zero future knowledge guarantee:
+Historical replay assumptions:
 1. Generator model MUST be in PRE_2026_MODELS (strictly pre-2026 knowledge cutoff).
 2. Generator ONLY sees Epochal Time Portal search results gated at
    Accept-Datetime: <checkpoint_date>T23:59:59Z.
@@ -23,26 +23,21 @@ from pathlib import Path
 from typing import Any
 
 from src.epochal_client import EpochalClient, load_secret
+from src.models import BY_NAME
 
-# Hard allowlist of models with documented knowledge cutoff dates (YYYY-MM-DD).
-# Any generator model MUST satisfy MODEL_CUTOFFS[model] < created_at.
-MODEL_CUTOFFS: dict[str, str] = {
-    "gpt-4o-2024-11-20": "2023-10-31",
-    "openai/gpt-4o-2024-11-20": "2023-10-31",
-    "gpt-4.1-2025-04-14": "2024-06-30",
-    "openai/gpt-4.1-2025-04-14": "2024-06-30",
-    "gpt-4.1-mini-2025-04-14": "2024-06-30",
-    "openai/gpt-4.1-mini-2025-04-14": "2024-06-30",
-    "anthropic/claude-sonnet-4": "2025-03-31",
-    "claude-sonnet-4-20250514": "2025-03-31",
-    "anthropic/claude-sonnet-4.5": "2025-07-31",
-    "claude-sonnet-4-5-20250929": "2025-07-31",
-}
-
-# Backwards-compatible view of strictly pre-2026 models (YYYY-MM cutoff).
-PRE_2026_MODELS: dict[str, str] = {
-    m: cutoff[:7] for m, cutoff in MODEL_CUTOFFS.items() if cutoff < "2026-01-01"
-}
+# Only named versions supported by this generator. The research catalogue is
+# wider than the set of models which this client can actually request.
+_WRITERS = ("gpt-4o-2024-11-20", "gpt-4.1-2025-04-14", "gpt-4.1-mini-2025-04-14")
+_ROUTES = {prefix + name: name for name in _WRITERS for prefix in ("", "openai/")}
+# Preserve the legacy lookup for callers asking about a model's reported cutoff.
+# These aliases are not fixed, callable versions for historical generation.
+_LOOKUP = {**_ROUTES, "anthropic/claude-sonnet-4": "claude-sonnet-4-20250514",
+           "claude-sonnet-4-20250514": "claude-sonnet-4-20250514",
+           "anthropic/claude-sonnet-4.5": "claude-sonnet-4-5-20250929",
+           "claude-sonnet-4-5-20250929": "claude-sonnet-4-5-20250929"}
+MODEL_CUTOFFS = {key: BY_NAME[name].cutoff for key, name in _LOOKUP.items()}
+PRE_2026_MODELS = {key: MODEL_CUTOFFS[key][:7] for key, name in _ROUTES.items()
+                   if BY_NAME[name].predates("2026-01-01")}
 
 SERIES_END_DATE = "2026-03-31"
 
@@ -142,7 +137,7 @@ CLUSTER_SPECS: list[dict[str, Any]] = [
 
 
 def assert_model_cutoff_before(model: str, created_at: str) -> str:
-    """Enforce that `model` has a known cutoff date strictly before `created_at`."""
+    """Require a prior snapshot and return the documented cutoff at its original precision."""
     if model not in MODEL_CUTOFFS:
         allowed = ", ".join(sorted(MODEL_CUTOFFS))
         raise ValueError(
@@ -151,9 +146,9 @@ def assert_model_cutoff_before(model: str, created_at: str) -> str:
             f"Allowed models: {allowed}"
         )
     cutoff = MODEL_CUTOFFS[model]
-    if not (date.fromisoformat(cutoff) < date.fromisoformat(created_at)):
+    if not BY_NAME[_LOOKUP[model]].predates(created_at):
         raise ValueError(
-            f"Model {model!r} cutoff ({cutoff}) is NOT strictly before created_at ({created_at})."
+            f"Model {model!r} snapshot ({BY_NAME[_LOOKUP[model]].snapshot}) is NOT strictly before created_at ({created_at})."
         )
     return cutoff
 
@@ -214,6 +209,8 @@ def call_chat_llm(
         try:
             with urllib.request.urlopen(req, timeout=60) as resp:
                 body = json.loads(resp.read().decode("utf-8"))
+                if body.get("model") != model:
+                    raise ValueError(f"Requested {model!r} but received {body.get('model')!r}")
                 return body["choices"][0]["message"]["content"]
         except urllib.error.HTTPError as exc:
             err_text = exc.read().decode("utf-8", errors="replace")[:400]
