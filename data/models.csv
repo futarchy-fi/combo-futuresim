@@ -5,30 +5,53 @@ talkie-1930-13b-base,1930-12-31,target,,https://talkie-lm.com/,The authors repor
 talkie-1930-13b-it,1930-12-31,target,,https://talkie-lm.com/,Also used Claude Sonnet 4.6 feedback and synthetic chats with Opus 4.6.
 GPT-2 XL original 1.5B,,release,2019-11-05,https://openai.com/index/gpt-2-1-5b-release/,
 GPT-J 6B original,,released by,2021-06-16,https://github.com/kingoflolz/mesh-transformer-jax/issues/17,
+gpt-4-0314,,released by,2023-03-14,https://developers.openai.com/api/docs/deprecations,"Historical version, now retired."
+gpt-4-0613,,released by,2023-06-13,https://developers.openai.com/api/docs/deprecations,"Historical version, now retired."
 Llama 2 70B Chat,2023-07,tuning,2023-07-31,https://github.com/meta-llama/llama/blob/main/MODEL_CARD.md,Pretraining ended in September 2022. Tuning extended into July 2023.
 Mistral-7B-Instruct-v0.1,,release,2023-09-27,https://mistral.ai/news/announcing-mistral-7b/,
 BAAI/bge-small-en-v1.5@5c38ec7c405ec4b44b94cc5a9bb96e735b38267a,,released by,2024-02-22,https://huggingface.co/BAAI/bge-small-en-v1.5/tree/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a,Frozen embedding model for ranking dated question candidates.
+claude-3-opus-20240229,,released by,2024-03-04,https://platform.claude.com/docs/en/about-claude/model-deprecations,"Historical version, now retired."
+gpt-4-turbo-2024-04-09,2023-12-01,knowledge,2024-04-09,https://developers.openai.com/api/docs/models/gpt-4-turbo,
+gpt-4o-2024-05-13,2023-10-01,knowledge,2024-05-13,https://developers.openai.com/api/docs/models/gpt-4o,
+claude-3-5-sonnet-20240620,,released by,2024-06-20,https://platform.claude.com/docs/en/about-claude/model-deprecations,"Historical version, now retired."
 Llama 3.1 70B Instruct,2023-12,pretraining,2024-07-23,https://github.com/meta-llama/llama-models/blob/main/models/llama3_1/MODEL_CARD.md,
+gemini-2.0-flash,2024-08,knowledge,,https://ai.google.dev/gemini-api/docs/models/gemini-2.0-flash,Unpinned endpoint.
+gpt-4o-2024-08-06,2023-10-01,knowledge,2024-08-06,https://developers.openai.com/api/docs/models/gpt-4o,
+o1-mini-2024-09-12,2023-10-01,knowledge,2024-09-12,https://developers.openai.com/api/docs/models/o1-mini,
+claude-3-5-sonnet-20241022,,released by,2024-10-22,https://platform.claude.com/docs/en/about-claude/model-deprecations,"Historical version, now retired."
 gpt-4o-2024-11-20,2023-10-01,knowledge,2024-11-20,https://developers.openai.com/api/docs/models/gpt-4o,
+o1-2024-12-17,2023-10-01,knowledge,2024-12-17,https://developers.openai.com/api/docs/models/o1,
+gemini-2.5-flash,2025-01,knowledge,,https://ai.google.dev/gemini-api/docs/models/gemini-2.5-flash,Unpinned endpoint.
+gemini-2.5-pro,2025-01,knowledge,,https://ai.google.dev/gemini-api/docs/models/gemini-2.5-pro,Unpinned endpoint.
+claude-3-7-sonnet-20250219,,released by,2025-02-24,https://platform.claude.com/docs/en/about-claude/model-deprecations,"Historical version, now retired."
+gpt-4.5-preview-2025-02-27,2023-10-01,knowledge,2025-02-27,https://developers.openai.com/api/docs/models/gpt-4.5-preview,
 gpt-4.1-2025-04-14,2024-06-01,knowledge,2025-04-14,https://developers.openai.com/api/docs/models/gpt-4.1,
 gpt-4.1-mini-2025-04-14,2024-06-01,knowledge,2025-04-14,https://developers.openai.com/api/docs/models/gpt-4.1-mini,
-claude-sonnet-4-20250514,2025-03,training,2025-05-14,https://docs.anthropic.com/en/docs/about-claude/models/overview,"Provider table archived September 28, 2025."
-gemini-2.0-flash,2024-08,knowledge,,https://ai.google.dev/gemini-api/docs/models/gemini-2.0-flash,Unpinned endpoint.
-gemini-2.5-pro,2025-01,knowledge,,https://ai.google.dev/gemini-api/docs/models/gemini-2.5-pro,Unpinned endpoint.
-gemini-2.5-flash,2025-01,knowledge,,https://ai.google.dev/gemini-api/docs/models/gemini-2.5-flash,Unpinned endpoint.
-gpt-oss-20b,2024-06-01,knowledge,2025-08-26,https://developers.openai.com/api/docs/models/gpt-oss-20b,https://huggingface.co/openai/gpt-oss-20b/tree/6cee5e81ee83917806bbde320786a8fb61efebee
-gpt-oss-120b,2024-06-01,knowledge,2025-08-26,https://developers.openai.com/api/docs/models/gpt-oss-120b,https://huggingface.co/openai/gpt-oss-120b/tree/b5c939de8f754692c1647ca79fbf85e8c1e70f8a
+o3-2025-04-16,2024-06-01,knowledge,2025-04-16,https://developers.openai.com/api/docs/models/o3,
+o4-mini-2025-04-16,2024-06-01,knowledge,2025-04-16,https://developers.openai.com/api/docs/models/o4-mini,
+claude-sonnet-4-20250514,2025-03,training,2025-05-22,https://docs.anthropic.com/en/docs/about-claude/models/overview,"Provider table archived September 28, 2025."
+o3-pro-2025-06-10,2024-06-01,knowledge,2025-06-10,https://developers.openai.com/api/docs/models/o3-pro,
 gpt-5-2025-08-07,2024-09-30,knowledge,2025-08-07,https://developers.openai.com/api/docs/models/gpt-5,
+gpt-5-mini-2025-08-07,2024-05-31,knowledge,2025-08-07,https://developers.openai.com/api/docs/models/gpt-5-mini,
 Qwen3-4B-Instruct-2507-Q4_K_M,,released by,2025-08-20,https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/blob/a06e946bb6b655725eafa393f4a9745d460374c9/Qwen3-4B-Instruct-2507-Q4_K_M.gguf,SHA-256 3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597
+gpt-oss-120b,2024-06-01,knowledge,2025-08-26,https://developers.openai.com/api/docs/models/gpt-oss-120b,https://huggingface.co/openai/gpt-oss-120b/tree/b5c939de8f754692c1647ca79fbf85e8c1e70f8a
+gpt-oss-20b,2024-06-01,knowledge,2025-08-26,https://developers.openai.com/api/docs/models/gpt-oss-20b,https://huggingface.co/openai/gpt-oss-20b/tree/6cee5e81ee83917806bbde320786a8fb61efebee
 claude-sonnet-4-5-20250929,2025-07,training,2025-09-29,https://platform.claude.com/docs/en/about-claude/models/overview,"Provider table archived December 31, 2025."
-claude-haiku-4-5-20251001,2025-07,training,2025-10-01,https://platform.claude.com/docs/en/about-claude/models/overview,"Provider table archived December 31, 2025."
-claude-opus-4-5-20251101,2025-08,training,2025-11-01,https://platform.claude.com/docs/en/about-claude/models/overview,"Provider table archived December 31, 2025."
+gpt-5-pro-2025-10-06,2024-09-30,knowledge,2025-10-07,https://developers.openai.com/api/docs/models/gpt-5-pro,
+claude-haiku-4-5-20251001,2025-07,training,2025-10-15,https://platform.claude.com/docs/en/about-claude/models/overview,"Provider table archived December 31, 2025."
+gpt-5.1-2025-11-13,2024-09-30,knowledge,2025-11-13,https://developers.openai.com/api/docs/models/gpt-5.1,
+claude-opus-4-5-20251101,2025-08,training,2025-11-24,https://platform.claude.com/docs/en/about-claude/models/overview,"Provider table archived December 31, 2025."
 gpt-5.2-2025-12-11,2025-08-31,knowledge,2025-12-11,https://developers.openai.com/api/docs/models/gpt-5.2,
+gpt-5.2-pro-2025-12-11,2025-08-31,knowledge,2025-12-11,https://developers.openai.com/api/docs/models/gpt-5.2-pro,
 claude-opus-4-6,2025-08,training,2026-02-05,https://platform.claude.com/docs/en/about-claude/models/overview,https://www.anthropic.com/news/claude-opus-4-6
 claude-sonnet-4-6,2026-01,training,2026-02-17,https://platform.claude.com/docs/en/about-claude/models/overview,https://www.anthropic.com/news/claude-sonnet-4-6
 gpt-5.4-2026-03-05,2025-08-31,knowledge,2026-03-05,https://developers.openai.com/api/docs/models/gpt-5.4,
+gpt-5.4-pro-2026-03-05,2025-08-31,knowledge,2026-03-05,https://developers.openai.com/api/docs/models/gpt-5.4-pro,
 gpt-5.5-2026-04-23,2025-12-01,knowledge,2026-04-23,https://developers.openai.com/api/docs/models/gpt-5.5,
+gpt-5.5-pro-2026-04-23,2025-12-01,knowledge,2026-04-23,https://developers.openai.com/api/docs/models/gpt-5.5-pro,
 gpt-6-astra,2026-04-30,knowledge,,https://developers.openai.com/api/docs/models/gpt-6-astra,
 gpt-6.3-astra,2026-05-18,knowledge,,https://developers.openai.com/api/docs/models/gpt-6.3-astra,
 claude-opus-5-5,2026-06,training,,https://platform.claude.com/docs/en/models/opus-5-5/overview,
+gemini-3-flash-preview,,unknown,,https://ai.google.dev/gemini-api/docs/deprecations,Unpinned preview.
+gemini-3-pro-preview,,unknown,,https://ai.google.dev/gemini-api/docs/deprecations,"Unpinned preview. Shut down on March 9, 2026."
 gemini-4-argon,,unknown,,https://ai.google.dev/gemini-api/docs/models/gemini-4-argon,A latest update date does not establish training coverage.
