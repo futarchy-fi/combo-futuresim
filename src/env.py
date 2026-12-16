@@ -71,7 +71,10 @@ class ComboFutureSimEnv:
         min_created = min(q["created_at"] for q in self.questions.values())
         max_resolved = max(q["resolution_date"] for q in self.questions.values())
         self.start_date = date.fromisoformat(start_date or min_created)
-        self.end_date = date.fromisoformat(end_date or max_resolved)
+        replay_ends = {q.get("replay_end") for q in self.questions.values()}
+        if len(replay_ends) != 1:
+            raise ValueError("Inconsistent replay boundaries")
+        self.end_date = date.fromisoformat(end_date or replay_ends.pop() or max_resolved)
         self.current_date = self.start_date
 
         # Recorded forecasts

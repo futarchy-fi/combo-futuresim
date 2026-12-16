@@ -69,6 +69,7 @@ def _judge_question(
     user = (
         f"Question ID: {q['question_id']}\n"
         f"Question: {q['question']}\n"
+        f"Only events after {q['created_at']} and within the stated terms qualify.\n"
         f"Resolution Date: {q['resolution_date']}\n"
         f"Resolution Criteria: {q['resolution_criteria']}\n\n"
         f"Epochal Live Search Evidence:\n{_format_evidence(evidence)}\n\n"
@@ -110,10 +111,12 @@ def _judge_question(
 
     allowed_urls = {r["url"] for r in evidence if r.get("url")}
     urls = [u for u in parsed.get("evidence_urls", []) if u in allowed_urls]
-    if not urls and evidence:
-        urls = [r["url"] for r in evidence[:2] if r.get("url")]
-
     quotes = [str(qt).strip() for qt in parsed.get("evidence_quotes", []) if str(qt).strip()]
+    if not urls or len(urls) != len(parsed.get("evidence_urls", [])) or not quotes or any(
+        not any(r["url"] in urls and quote in r["snippet"] for r in evidence)
+        for quote in quotes
+    ):
+        verdict = "AMBIGUOUS"
     return {
         "resolution": verdict,
         "evidence_urls": urls,
@@ -148,6 +151,8 @@ def resolve_dataset(
     with questions_path.open("r", encoding="utf-8") as f:
         questions = [json.loads(line) for line in f if line.strip()]
 
+    # A deadline after the observation window is still open. Never look it up.
+    questions = [q for q in questions if not q.get("replay_end") or q["resolution_date"] <= q["replay_end"]]
     client = EpochalClient()
     by_cluster: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for q in questions:

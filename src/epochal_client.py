@@ -10,6 +10,7 @@ import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
 
 EPOCHAL_BASE_URL = "https://api.epochal.com"
@@ -124,10 +125,18 @@ class EpochalClient:
             extra_headers={"Accept-Datetime": accept_dt},
         )
         self.time_portal_calls += 1
+        instant = datetime.fromisoformat(accept_dt)
+        if not raw.get("as_of") or datetime.fromisoformat(raw["as_of"]) != instant:
+            raise ValueError("Archive did not confirm the requested time")
         results = self._clean_results(raw.get("results", []), max_results=max_results)
+        for item in results:
+            if item["published_at"]:
+                stamp = datetime.fromisoformat(item["published_at"])
+                if stamp.tzinfo is None or stamp > instant:
+                    raise ValueError("Invalid publication time for archived source")
         return EpochalSearchResponse(
             query=query,
-            as_of=raw.get("as_of", accept_dt),
+            as_of=raw["as_of"],
             request_id=raw.get("request_id"),
             results=results,
         )
