@@ -19,6 +19,12 @@ The original pilot used these controls.
 2. **Dynamic mid-series question creation:** Coupled clusters open at `t0 = 2025-12-31` and spawn new follow-on questions at `t1 = 2026-01-20`, `t2 = 2026-02-15`, and `t3 = 2026-03-05`, reacting strictly to Time Portal news up to each checkpoint `t_k`.
 3. **Combinatorial structure & scoring:** Questions are grouped into causally coupled clusters with explicit `coupled_pairs` `(qid_a, qid_b, rationale)` and scored on marginal, pairwise-joint, conditional, and cluster-level proper scoring rules.
 
+### Reproducing a question
+
+New runs preserve the exact messages, dated source snippets, archive request ID and raw completion in a private file named by its SHA-256 under `~/.local/share/combo-futuresim`. Set `FUTURESIM_ARCHIVE` to use a different private directory. The public question includes the digest and all input URLs. An archive time mismatch, invalid calendar date, or unknown parent stops generation. The v0.1 files predate that archive.
+
+Questions are emitted in creation order. In this pilot `resolution_date` is the scheduled deadline. A deadline after `replay_end` remains open and the resolver skips it. A matching quotation only confirms what the source says. It cannot prove that the event happened in the right window or that a reported number is the right series. The pilot still uses four proposal dates and a retrospective judge. Neither the original labels nor a missing label establish when a decision became public.
+
 ## Repository layout
 
 - `src/epochal_client.py` — Stdlib `urllib` client for Epochal Time Portal (`/v1/time-portal/search` with `Accept-Datetime`) and Live Search (`/v1/search`).

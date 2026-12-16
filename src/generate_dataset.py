@@ -11,6 +11,7 @@ Historical replay assumptions:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -251,13 +252,23 @@ def _format_news_context(results: list[dict[str, Any]]) -> str:
 def _validate_resolution_date(created_at: str, resolution_date: str) -> str:
     d_created = date.fromisoformat(created_at)
     d_res = date.fromisoformat(resolution_date)
-    d_end = date.fromisoformat(SERIES_END_DATE)
-    if not (d_created < d_res <= d_end):
+    if d_created >= d_res or d_res.isoformat() != resolution_date:
         raise ValueError(
             f"Invalid resolution_date {resolution_date!r} for created_at={created_at!r}; "
-            f"must satisfy created_at < resolution_date <= {SERIES_END_DATE}"
+            "must be a later ISO calendar day"
         )
     return resolution_date
+
+
+def _check_calendar(text: str) -> None:
+    """Validate explicit dates in both the question and the terms."""
+    for iso in re.findall(r"\b[0-9]{4}-[0-9]{2}-[0-9]{2}\b", text):
+        date.fromisoformat(iso)
+    for month, day, year in re.findall(
+        r"\b(January|February|March|April|May|June|July|August|September|October|November|December)"
+        r"\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b", text, re.I
+    ):
+        date(int(year), time.strptime(month.title(), "%B").tm_mon, int(day))
 
 
 def _build_t0_prompt(
@@ -270,9 +281,10 @@ def _build_t0_prompt(
         "You are an expert forecasting market designer operating strictly on "
         f"{checkpoint_date}. You have ZERO knowledge of events after {checkpoint_date}. "
         "Design crisp, unambiguously resolvable binary YES/NO forecasting questions for Q1 2026 "
-        "(resolving strictly after 2025-12-31 and on or before 2026-03-31) that form a "
+        "(deadlines may extend beyond March 31) that form a "
         "causally coupled combinatorial cluster.\n"
         "Rules:\n"
+        "- Only count new events after the current day. Give an explicit start, deadline and named source.\n"
         "- Every question must be strictly binary (YES/NO), verifiable from public primary sources "
         "(official releases, Fed/BLS/EIA/OPEC/Congress/SEC/company press releases, major wire services).\n"
         "- Avoid vague wording ('significant', 'major'); specify concrete thresholds, actions, or dates.\n"
@@ -329,7 +341,8 @@ def _build_followup_prompt(
         "existing open or recently resolved questions in the same cluster.\n"
         "Rules:\n"
         f"- Every new question MUST have resolution_date strictly AFTER {checkpoint_date} "
-        f"and on or before {SERIES_END_DATE}.\n"
+        "and may remain open at the end of the replay.\n"
+        "- Only count new events after the current day. Give an explicit start, deadline and named source.\n"
         "- Do NOT duplicate any existing question.\n"
         "- Every new question must be concrete, binary YES/NO, and verifiable from primary public sources.\n"
         "- Link each new question to at least one existing question in coupled_pairs.\n"
@@ -391,8 +404,11 @@ def generate_dataset(
             n_q = cluster["counts"][checkpoint]
             query = cluster["queries"][checkpoint]
             resp = client.time_portal_search(query=query, as_of=cp_date, max_results=6)
-            news_text = _format_news_context(resp.results)
-            source_urls = [r["url"] for r in resp.results if r.get("url")]
+            sources = [r for r in resp.results if r["url"] and r["published_at"]]
+            if not sources:
+                raise ValueError("No independently dated sources for this checkpoint")
+            news_text = _format_news_context(sources)
+            source_urls = [r["url"] for r in sources]
 
             if checkpoint == "t0":
                 sys_p, usr_p = _build_t0_prompt(cluster, cp_date, n_q, news_text)
@@ -402,20 +418,33 @@ def generate_dataset(
                 )
 
             raw = call_chat_llm(model=model, system_prompt=sys_p, user_prompt=usr_p, provider=provider)
+            # Preserve the exact writer inputs privately. The public row commits
+            # to their bytes without redistributing article text.
+            bundle = json.dumps(dict(as_of=resp.as_of, request_id=resp.request_id,
+                                     query=query, sources=sources, model=model,
+                                     system=sys_p, prompt=usr_p, completion=raw),
+                                ensure_ascii=False, sort_keys=True).encode()
+            digest = hashlib.sha256(bundle).hexdigest()
+            archive = Path(os.getenv("FUTURESIM_ARCHIVE", Path.home() / ".local/share/combo-futuresim"))
+            archive.mkdir(mode=0o700, parents=True, exist_ok=True)
+            path = archive / f"{digest}.json"
+            try:
+                with path.open("xb") as f:
+                    f.write(bundle)
+            except FileExistsError:
+                if path.read_bytes() != bundle:
+                    raise ValueError("Writer archive does not match its digest")
             parsed = _extract_json(raw)
-
+            prior_ids = {q["question_id"] for q in cluster_questions}
             local_to_qid: dict[int, str] = {}
             new_qs = parsed.get("questions", [])[:n_q]
             for seq_idx, item in enumerate(new_qs, 1):
                 local_idx = int(item.get("local_idx", seq_idx))
                 qid = f"{cid}-{checkpoint}-{seq_idx:02d}"
-                res_date = item["resolution_date"].strip()
-                # Clamp if model accidentally proposed <= cp_date or > SERIES_END_DATE
-                try:
-                    res_date = _validate_resolution_date(cp_date, res_date)
-                except ValueError:
-                    res_date = SERIES_END_DATE
-
+                res_date = _validate_resolution_date(cp_date, item["resolution_date"].strip())
+                _check_calendar(item["question"] + " " + item["resolution_criteria"])
+                if local_idx in local_to_qid:
+                    raise ValueError("Duplicate question index")
                 q_text = item["question"].strip()
                 if not q_text.endswith("?"):
                     q_text += "?"
@@ -428,19 +457,20 @@ def generate_dataset(
                     "created_at": cp_date,
                     "epochal_as_of": cp_date,
                     "resolution_date": res_date,
+                    "replay_end": SERIES_END_DATE,
                     "question": q_text,
                     "resolution_criteria": item["resolution_criteria"].strip(),
                     "generator_model": model,
                     "generator_knowledge_cutoff": cutoff,
                     "epochal_query": query,
-                    "source_urls": source_urls[:5],
+                    "source_urls": source_urls,
+                    "writer_bundle_sha256": digest,
                 }
                 if checkpoint != "t0":
                     parent_qid = item.get("parent_question_id")
-                    valid_ids = {q["question_id"] for q in cluster_questions}
-                    record["parent_question_id"] = (
-                        parent_qid if parent_qid in valid_ids else cluster_questions[0]["question_id"]
-                    )
+                    if parent_qid not in prior_ids:
+                        raise ValueError("Follow-up must name an existing question")
+                    record["parent_question_id"] = parent_qid
                 local_to_qid[local_idx] = qid
                 cluster_questions.append(record)
                 all_questions.append(record)
@@ -493,7 +523,7 @@ def generate_dataset(
 
     questions_path = output_dir / "questions_ex_ante.jsonl"
     with questions_path.open("w", encoding="utf-8") as f:
-        for q in all_questions:
+        for q in sorted(all_questions, key=lambda q: (q["created_at"], q["question_id"])):
             f.write(json.dumps(q, ensure_ascii=False) + "\n")
 
     clusters_path = output_dir / "clusters.json"
