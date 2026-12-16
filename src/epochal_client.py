@@ -2,15 +2,18 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
 import subprocess
+import tempfile
 import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from datetime import datetime
+from pathlib import Path
 from typing import Any
 
 EPOCHAL_BASE_URL = "https://api.epochal.com"
@@ -66,13 +69,27 @@ class EpochalClient:
         base_url: str = EPOCHAL_BASE_URL,
         timeout: int = 30,
         max_retries: int = 3,
+        cache_dir: str | Path | None = None,
+        offline: bool = False,
     ) -> None:
-        self.api_key = api_key or load_secret("EPOCHAL_API_KEY", "epochal-api-key")
+        self._api_key = api_key
+        if cache_dir is None:
+            default = "~/.cache/combo-futuresim/epochal" if os.name == "posix" else ""
+            cache_dir = os.getenv("EPOCHAL_CACHE_DIR", default)
+        self.cache_dir = Path(cache_dir).expanduser() if cache_dir else None
+        self.offline = offline
+        self.cache_hits = 0
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
         self.max_retries = max_retries
         self.time_portal_calls = 0
         self.live_search_calls = 0
+
+    @property
+    def api_key(self) -> str:
+        if not self._api_key:
+            self._api_key = load_secret("EPOCHAL_API_KEY", "epochal-api-key")
+        return self._api_key
 
     def _post(
         self,
@@ -80,6 +97,8 @@ class EpochalClient:
         payload: dict[str, Any],
         extra_headers: dict[str, str] | None = None,
     ) -> dict[str, Any]:
+        if self.offline:
+            raise FileNotFoundError("Offline mode forbids network requests")
         url = f"{self.base_url}{path}"
         headers = {
             "Content-Type": "application/json",
@@ -111,6 +130,74 @@ class EpochalClient:
         assert last_err is not None
         raise last_err
 
+    def _portal(self, operation: str, payload: dict, stamp: str, limit: int = 0) -> dict:
+        path = f"/v1/time-portal/{operation}"
+        instant = datetime.fromisoformat(stamp)
+
+        def validate(raw, count=limit):
+            if not raw.get("as_of") or datetime.fromisoformat(raw["as_of"]) != instant:
+                raise ValueError("Archive did not confirm the requested time")
+            if operation == "search":
+                if not isinstance(raw.get("results"), list) or raw.get("error") or raw.get("status") == "error":
+                    raise ValueError("Invalid archived search")
+                rows = raw["results"][:count]
+            else:
+                if raw.get("url") != payload["url"] or raw.get("status") != "success":
+                    raise ValueError("Archive did not return the requested page")
+                if not raw.get("published_at") or not (raw.get("content") or "").strip():
+                    raise ValueError("Missing archived page text or date")
+                rows = [raw]
+            for row in rows:
+                if row.get("published_at"):
+                    when = datetime.fromisoformat(row["published_at"])
+                    if when.tzinfo is None or when > instant:
+                        raise ValueError("Invalid publication time for archived source")
+            return raw
+
+        def request():
+            if self.offline:
+                raise FileNotFoundError(f"No cached {operation} at {stamp}")
+            raw = self._post(path, payload, extra_headers={"Accept-Datetime": stamp})
+            self.time_portal_calls += 1
+            return validate(raw)
+
+        if self.cache_dir is None:
+            return request()
+
+        # Keep one lock per request, outside the atomically replaced record.
+        import fcntl
+        key = [self.base_url + path, stamp, payload]
+        name = hashlib.sha256(json.dumps(key, sort_keys=True).encode()).hexdigest()
+        folder = self.cache_dir / name[:2]
+        self.cache_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+        folder.mkdir(mode=0o700, exist_ok=True)
+        entry = folder / (name + ".json")
+        with entry.with_suffix(".lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            if entry.exists():
+                record = json.loads(entry.read_bytes())
+                if record["key"] != key:
+                    raise ValueError("Mismatched cache key")
+                raw = validate(record["response"])
+                self.cache_hits += 1
+                return raw
+            raw = request()
+            if operation == "search" and len(raw["results"]) > limit:
+                # A valid prefix is usable now, but never freeze an invalid tail.
+                try:
+                    validate(raw, None)
+                except ValueError:
+                    return raw
+            with tempfile.NamedTemporaryFile(dir=folder, delete=False) as tmp:
+                tmp.write(json.dumps(dict(key=key, response=raw), ensure_ascii=False).encode())
+            os.replace(tmp.name, entry)
+            return raw
+
+    def time_portal_fetch(self, url: str, as_of: str, max_characters: int = 100000) -> dict:
+        """Retrieve the dated page, preserving Epochal's truncation flag."""
+        return self._portal("fetch", {"url": url, "max_characters": max_characters},
+                            normalize_accept_datetime(as_of))
+
     def time_portal_search(
         self,
         query: str,
@@ -119,21 +206,8 @@ class EpochalClient:
     ) -> EpochalSearchResponse:
         """Search Epochal Time Portal strictly gated at Accept-Datetime."""
         accept_dt = normalize_accept_datetime(as_of)
-        raw = self._post(
-            "/v1/time-portal/search",
-            {"query": query},
-            extra_headers={"Accept-Datetime": accept_dt},
-        )
-        self.time_portal_calls += 1
-        instant = datetime.fromisoformat(accept_dt)
-        if not raw.get("as_of") or datetime.fromisoformat(raw["as_of"]) != instant:
-            raise ValueError("Archive did not confirm the requested time")
-        results = self._clean_results(raw.get("results", []), max_results=max_results)
-        for item in results:
-            if item["published_at"]:
-                stamp = datetime.fromisoformat(item["published_at"])
-                if stamp.tzinfo is None or stamp > instant:
-                    raise ValueError("Invalid publication time for archived source")
+        raw = self._portal("search", {"query": query}, accept_dt, max_results)
+        results = self._clean_results(raw["results"], max_results=max_results)
         return EpochalSearchResponse(
             query=query,
             as_of=raw["as_of"],

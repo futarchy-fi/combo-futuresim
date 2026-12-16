@@ -389,3 +389,23 @@ EOF
 python3 -m src.generate_dataset --model gpt-4o-2024-11-20 --output-dir data
 python3 -m src.resolve_dataset --questions data/questions_ex_ante.jsonl --output data/resolutions.jsonl
 ```
+
+### Reusing Epochal research
+
+On Linux and macOS, Time Portal searches and article fetches share a private disk cache across processes in
+`~/.cache/combo-futuresim/epochal`. Set `EPOCHAL_CACHE_DIR` to a private path outside Git to relocate it or to an
+empty string to disable it. Keep this directory on the research host, outside the model sandbox. It can contain
+later dates, private queries and licensed text. Keep each run's frozen inputs for provenance.
+
+The key includes the API endpoint, exact UTC time and request body. A date means 23:59:59 UTC. Changing a
+local result count reuses the search. Changing the article length limit requests a different page version.
+Live Search always bypasses the cache. Offline replay needs no credentials and raises `FileNotFoundError` on a miss.
+
+```python
+from src.epochal_client import EpochalClient
+
+client = EpochalClient()  # Use EpochalClient(offline=True) for cache-only replay.
+results = client.time_portal_search("world news January 3, 2026", "2026-01-03")
+page = client.time_portal_fetch(results.results[0]["url"], "2026-01-03")
+print(client.cache_hits, client.time_portal_calls)
+```
