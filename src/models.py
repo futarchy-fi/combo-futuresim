@@ -8,6 +8,16 @@ from pathlib import Path
 from typing import NamedTuple
 
 
+def cutoff_bound(cutoff):
+    """Use the end of a reported month or year, preserving the original label."""
+    if not cutoff or len(cutoff) == 10:
+        return cutoff
+    if len(cutoff) == 4:
+        return cutoff + "-12-31"
+    year, month = map(int, cutoff.split("-"))
+    return date(year, month, calendar.monthrange(year, month)[1]).isoformat()
+
+
 class Model(NamedTuple):
     name: str
     cutoff: str | None  # Preserve the publisher's precision.
@@ -17,13 +27,7 @@ class Model(NamedTuple):
     note: str = ""
 
     def cutoff_bound(self):
-        """Use the end of a reported month or year, preserving the original label."""
-        if not self.cutoff or len(self.cutoff) == 10:
-            return self.cutoff
-        if len(self.cutoff) == 4:
-            return self.cutoff + "-12-31"
-        year, month = map(int, self.cutoff.split("-"))
-        return date(year, month, calendar.monthrange(year, month)[1]).isoformat()
+        return cutoff_bound(self.cutoff)
 
     def predates(self, day: str) -> bool:
         # Even post-training must predate the replay. Historical corpus dates alone
@@ -118,14 +122,43 @@ def pareto(day, benchmark, *, by_version=False, include_unavailable=False):
         model = BY_NAME[name]
         when = model.snapshot if by_version else model.cutoff_bound()
         if when:
-            points.append((when, -score, name, evidence))
+            points.append((when, score, name, evidence))
+    yield from nondominated(points)
+
+
+def nondominated(points):
+    """Earlier dates and higher scores are preferable. Keep exact ties."""
     best = float("-inf")
     last = None
-    for when, negative, name, evidence in sorted(points):
-        if -negative > best or (when, negative) == last:
-            best = -negative
-            last = when, negative
-            yield when, best, name, evidence
+    for when, score, name, evidence in sorted(points, key=lambda p: (p[0], -p[1], p[2])):
+        if score > best or (when, score) == last:
+            best = score
+            last = when, score
+            yield when, score, name, evidence
+
+
+def reasoning_scores():
+    """Pair two tests from one report. Some checkpoints have no second test."""
+    models = {r["Identifier"]: r for r in results("cutoff-map")}
+    for row in results("reasoning"):
+        name = row["Identifier"]
+        model = models[name]
+        when = cutoff_bound(model["Cutoff"])
+        mean = (float(row["HellaSwag (%)"]) + float(row["ARC-Challenge (%)"])) / 2
+        yield when, round(mean, 2), name, {**model, **row, "Score from": "table", "Score source": row["Source"]}
+
+
+def weights_frontier(metric="paired"):
+    """Readable files with identifiable variants. No inference or replay claim."""
+    if metric == "paired":
+        points = reasoning_scores()
+    elif metric == "hellaswag":
+        points = ((cutoff_bound(r["Cutoff"]), float(r["HellaSwag (%)"]), r["Identifier"], r)
+                  for r in results("cutoff-map") if r["HellaSwag (%)"])
+    else:
+        raise ValueError(metric)
+    ambiguous = {r["Identifier"] for r in results("reasoning") if r["Variant"] != "identified"}
+    return nondominated(p for p in points if p[3]["Access"] == "weights" and p[2] not in ambiguous)
 
 
 def main():
@@ -135,6 +168,8 @@ def main():
     group.add_argument("--rank", choices=("eci", "forecastbench", "writing"),
                        help="compare fixed versions released before the specified day")
     group.add_argument("--frontier", action="store_true", help="general capability records by release")
+    group.add_argument("--weights", nargs="?", const="paired", choices=("paired", "hellaswag"),
+                       help="historical weight files by cutoff and mean HellaSwag/ARC-Challenge accuracy or HellaSwag alone")
     group.add_argument("--pareto", choices=("eci", "forecastbench", "writing"),
                        help="best score by cutoff among eligible versions verified to run")
     parser.add_argument("--by-version", action="store_true", help="use fixed version dates for --pareto")
@@ -144,6 +179,13 @@ def main():
     day = args.day.isoformat() if args.day else None
     if (args.by_version or args.include_unavailable) and not args.pareto:
         parser.error("--by-version and --include-unavailable require --pareto")
+    if args.weights:
+        if day:
+            parser.error("--weights compares reconstructed corpora and takes no replay date")
+        print("cutoff", "basis", args.weights + "_pct", "model", "identifier", sep="\t")
+        for _, score, identifier, model in weights_frontier(args.weights):
+            print(model["Cutoff"], model["Basis"], score, model["Model"], identifier, sep="\t")
+        return
     fields = ("Access", "Checked", "Test scope", "Published result")
     benchmark = args.pareto or args.rank
     if benchmark:
