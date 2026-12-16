@@ -21,6 +21,12 @@ On February 9, two related questions ask whether Nvidia’s data center share of
 
 This release contains questions only. Historical rulings and first-publication times still need separate verification before scoring. The legacy simulator and labels below belong to a different binary pilot.
 
+## Blind review
+
+Two independent reviewers read the questions in creation order, with access to the dated excerpts behind each question. One checked whether the premises and answer choices had contemporary support. The other checked whether the outcome was still uncertain and the rule could settle it. Neither received an answer key, live search or future batches in advance. Both used modern models, so remembered facts remain a risk.
+
+The [review file](data/2026Q1/audit.jsonl) preserves both reasons and the more conservative verdict for each question. Each row binds the entire original question, including the evidence references, to a SHA-256 digest. A pass means both reviewers accepted it. Review flags a gap in the evidence or terms. Exclude identifies a defect severe enough to remove the question from play. A weak source alone does not establish hindsight. The original questions stay intact.
+
 ## How the questions were made
 
 1. Search Epochal Time Portal at each day’s UTC cutoff. The [five daily searches](src/daily_sources.py) cover calendars, news, financial markets, Metaculus and Polymarket. Two more cover science and public affairs. Additional dated searches check events such as elections, company announcements and release schedules. Discard undated and future records. Use only titles from forecasting sites because page bodies can contain later prices or resolutions.
