@@ -4,7 +4,9 @@ Two catalogues cover the same 88-day [FutureSim window](https://github.com/OpenF
 
 [Model cutoffs](data/models.csv) · [Access and cutoff tests](data/checks.csv) · [General capability](data/eci.csv) · [Forecasting](data/forecastbench.csv) · [Question writing](data/writing.csv) · [How to compare models](#comparing-models)
 
-[![Pareto frontier of general ability by reported cutoff for the December 31 replay](data/charts/cutoff.png)](#comparing-models)
+[![HellaSwag accuracy against reported or estimated cutoff, 1875 to 2025](data/charts/cutoff-map.png)](#comparing-models)
+
+[87 scores and 8 additional cutoffs](data/cutoff-map.csv) · [Usable models for the December 31 replay](#which-versions-could-we-run)
 
 | Questions | Who chose the events and terms? | Available now |
 | --- | --- | --- |
@@ -111,6 +113,27 @@ The [review file](data/2026Q1/audit.jsonl) preserves both reasons and the more c
 All 306 selections reproduced from the archived packets using normalized first-token embeddings with a 128-token limit. Of the 115 daily questions, 74 use archived FRED data, 31 use Wikimedia page views and 10 were void. Wikimedia supplies historical counts without a revision history.
 
 ## Comparing models
+
+**Talkie 1930 base and GPT-2 XL were about even.** On the same 10,042 modern English scenarios they picked the most plausible ending 49.8% and 48.8% of the time. Random guessing scores 25%. The same study reports 36.1% for Typewriter 1913 and 65.9% for Qwen3 4B. On a smaller set rewritten in period language, Talkie scored 52.3% and GPT-2 XL scored 41.2%. [Tables 2 and 6](https://arxiv.org/html/2606.02991v2#S5.T2) give both comparisons. The map uses the original questions.
+
+The [map data](data/cutoff-map.csv) describe **commonsense completion**. Keep forecasting and question writing separate. The seven green points share a study. Other colors distinguish whether the model saw zero or ten worked examples. The studies use different prompts, scoring conventions and sometimes test sets. GPT-4 used a private holdout. The Typewriter paper calls Qwen3 a base model in Table 2 but names a different repository in Table 9. Avoid ranking models across studies on small differences. Only checkpoints from the same series are joined.
+
+| Period | What we found |
+| --- | --- |
+| 1935–1972 | [Princeton continued Talkie](https://huggingface.co/hamlab-princeton/pastcasting-talkie-cpt) through eight periods. The ticks show the full passes. Its [separate factual test](https://huggingface.co/hamlab-princeton/pastcasting-talkie-cpt/blob/7c4fa90257e9e6f3d34a704c406e0ff651399b55/accuracy-by-periods.csv) gives the 1930, 1967 and 1972 versions 55.10%, 68.54% and 74.74% on the same 5,000 questions about 1968–72. We leave HellaSwag blank for the eight continuations. |
+| 1973–1998 | [StoriesLM v2](https://suproteem.is/writing/storieslm) has yearly encoders from 1900 to 2024, useful for comparing documents or filling in words. We found no comparable score for a generative model in this gap. |
+| 1999–2024 | [ChronoGPT](https://arxiv.org/pdf/2502.21206v3#page=15) has 26 annual versions. HellaSwag rises from about 37% to 42%. [Time Machine GPT](https://arxiv.org/pdf/2404.18543v1#page=4) stays near chance from 2011 to 2022. |
+| 2013–2024 | [PIT-4B](https://arxiv.org/pdf/2607.11889v3#page=5) rises from about 59% in 2013 to 72% in 2019, then levels off. The map also includes PIT-1.5B and [DatedGPT Instruct](https://arxiv.org/pdf/2603.11838v2#page=10). |
+
+Two more models had readable weights but no matching score in this search. [Time-locked English 590M](https://huggingface.co/etherfuse/timelocked-1830-590m/tree/1826cc5b0849c3994b3eb227d0700edebe9821c0) targets 1830. [Typewriter 7B Instruct](https://huggingface.co/typewriter-ai/typewriter-1938-7B-instruct/tree/a3fbd42494ac82ac462f4948c41f83c4c1ca723f) names 1938 in its identifier but provides little documentation.
+
+**Reading the dates.** The axis changes scale at 1930, 1999 and 2013. GPT-J uses a Wikipedia-only estimate and Claude 3 Opus uses a drop in recall. GPT-2 uses the last month of Reddit links accepted for WebText. Linked pages can have newer edits. Qwen3's 2025 is an upper bound. Most other dates are training targets. Reconstructing a 1967 corpus today cannot establish that a model existed in 1967 or is free of later knowledge. This comparison never changes eligibility for the historical replay.
+
+**Reading the scores.** We digitized 26 points from ChronoGPT Figure 2b and 22 from PIT Figure 1, rounded to 0.1 percentage point. These are approximate. The other 39 come from tables. For PIT we used only released checkpoints, including November 2015, and checked both 2024 values against Table 2. For DatedGPT we used the complete series in Table 7 throughout. Its Table 1 gives different numbers for 2013, 2017 and 2024. Access on December 16, 2026 included 90 readable weight files, three gated downloads, one verified API version and one retired version. A partial download does not establish that inference works.
+
+### Which versions could we run?
+
+![Pareto frontier of general ability by reported cutoff for the December 31 replay](data/charts/cutoff.png)
 
 **The green line tracks versions we could run on December 16, 2026.** Read it from left to right for the highest score available by a given cutoff. Of 34 scored versions with reported cutoffs that predate the December 31, 2025 replay, 12 returned the requested model ID. Five set records. Red crosses show unavailable versions, including retired models. Diamonds show versions we could not verify. Some points overlap.
 

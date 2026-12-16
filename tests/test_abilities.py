@@ -6,6 +6,30 @@ import pytest
 from src.models import BY_NAME, CHECKS, frontier, main, pareto, ranked, results, writing_counts
 
 
+def test_cutoff_map_keeps_distinct_tests_and_dated_checkpoints():
+    rows = list(results("cutoff-map"))
+    assert len({r["Identifier"] for r in rows}) == len(rows)
+    for r in rows:
+        assert r["Cutoff source"].startswith("https://") and r["Score source"].startswith("https://")
+        assert r["Access evidence"] and r["Basis"]
+        if r["HellaSwag (%)"]:
+            assert 0 <= float(r["HellaSwag (%)"]) <= 100
+            assert r["Examples"] in {"0", "10", "unspecified"}
+            assert r["Score from"] in {"figure", "table"}
+        else:
+            assert not r["Examples"] and not r["Score from"]
+            assert 0 <= float(r["Pastcasting 1968-72 (%)"]) <= 100
+    talkie = [r for r in rows if r["Model"].startswith("Talkie")]
+    assert [r["Cutoff"] for r in talkie] == "1930 1935 1941 1947 1952 1957 1962 1967 1972".split()
+    assert [r["HellaSwag (%)"] for r in talkie] == ["49.8"] + [""] * 8
+    for family, first, last in [("ChronoGPT 1.55B", 1999, 2024), ("TiMaGPT", 2011, 2022),
+                                ("PIT 4B", 2013, 2024), ("PIT 1.5B", 2013, 2024),
+                                ("DatedGPT Instruct", 2013, 2024)]:
+        series = [r for r in rows if r["Model"] == family]
+        assert [int(r["Cutoff"][:4]) for r in series] == list(range(first, last + 1))
+        assert all(r["Cutoff"].replace("-", "") in r["Identifier"] for r in series)
+
+
 @pytest.mark.parametrize("metric", ["eci", "forecastbench", "writing"])
 @pytest.mark.parametrize("by_version", [False, True])
 @pytest.mark.parametrize("include_unavailable", [False, True])
