@@ -4,6 +4,8 @@ Two catalogues cover the same 88-day [FutureSim window](https://github.com/OpenF
 
 [Model cutoffs](data/models.csv) · [General capability](data/eci.csv) · [Forecasting](data/forecastbench.csv) · [Question writing](data/writing.csv) · [How to compare models](#comparing-models)
 
+[![Pareto frontier of general ability by reported cutoff for the December 31 replay](data/charts/cutoff.png)](#comparing-models)
+
 | Questions | Who chose the events and terms? | Available now |
 | --- | --- | --- |
 | [Historical agents](data/2026Q1/historical/browse.csv) | A 2025 model working forward one day at a time | 161 first-review proposals, 28 screened for forecasting, no rulings yet |
@@ -110,14 +112,38 @@ All 306 selections reproduced from the archived packets using normalized first-t
 
 ## Comparing models
 
+**Which model gives the most ability for a given cutoff?** Choose a date on the horizontal axis. The green step gives the highest score among models with that cutoff or earlier. Each point represents a scored version available before December 31, 2025. Some points overlap. The chart above has [34 models and six records](data/charts/cutoff.png). GPT-5 mini and o3-pro have cutoffs one day apart. Their uncertainty intervals overlap.
+
+| Record holder | Reported cutoff | Fixed version by | Epoch Capabilities Index |
+| --- | --- | --- | ---: |
+| Claude 3 Opus | Aug 2023 | Mar 4, 2024 | 125.69 |
+| o1 | Oct 1, 2023 | Dec 17, 2024 | 141.24 |
+| GPT-5 mini | May 31, 2024 | Aug 7, 2025 | 146.14 |
+| o3-pro | Jun 1, 2024 | Jun 10, 2025 | 147.42 |
+| GPT-5 Pro | Sep 30, 2024 | Oct 7, 2025 | 151.38 |
+| GPT-5.2 Pro | Aug 31, 2025 | Dec 11, 2025 | 157.28 |
+
+For a historical replay, check the [frontier by version date](data/charts/version.png) too. For example, o1 reports an October 2023 cutoff, but its fixed version arrived in December 2024. Provider cutoffs can refer to knowledge, pretraining or training. We plot month-only dates at month end and skip unknown cutoffs. Scores use point estimates and can change with benchmark coverage.
+
+<details>
+<summary>Forecast accuracy by reported cutoff</summary>
+
+![ForecastBench by reported cutoff](data/charts/forecast.png)
+
+</details>
+
 ```sh
+python -m src.models 2025-12-31 --pareto eci
+python -m src.models 2025-12-31 --pareto eci --by-version
+python -m src.models 2025-12-31 --pareto forecastbench
+python -m src.models 2025-12-31 --pareto writing
 python -m src.models 2025-12-31 --frontier
 python -m src.models 2025-12-31 --rank eci
 python -m src.models 2025-12-31 --rank forecastbench
 python -m src.models 2025-12-31 --rank writing
 ```
 
-The date filters **model versions**. Scores are retrospective, measured with information available in December 2026. Keep them out of historical prompts and selection inside a replay. The frontier lists successive records in general capability by release date across the entire source table. It includes retired models and previews. Ranked results require a matching catalogue entry and a fixed version strictly before the requested day. A missing result stays unranked. Availability through an API is a separate check.
+The date filters **model versions**. Scores are retrospective, measured with information available in December 2026. Keep them out of historical prompts and selection inside a replay. The older `--frontier` command lists successive general capability records by release date across the entire source table, including retired models and previews. Both `--rank` and `--pareto` require a matching catalogue entry and a fixed version strictly before the requested day. A missing result stays unranked. Availability through an API is a separate check.
 
 | Question | Source and units | Reading the results |
 | --- | --- | --- |

@@ -1,5 +1,6 @@
 """Dated model evidence for historical question writers. Run python -m src.models [YYYY-MM-DD]."""
 import argparse
+import calendar
 import csv
 from collections import defaultdict
 from datetime import date
@@ -14,6 +15,15 @@ class Model(NamedTuple):
     snapshot: str | None  # A fixed version that already existed on this date.
     source: str
     note: str = ""
+
+    def cutoff_bound(self):
+        """Use the end of a reported month or year, preserving the original label."""
+        if not self.cutoff or len(self.cutoff) == 10:
+            return self.cutoff
+        if len(self.cutoff) == 4:
+            return self.cutoff + "-12-31"
+        year, month = map(int, self.cutoff.split("-"))
+        return date(year, month, calendar.monthrange(year, month)[1]).isoformat()
 
     def predates(self, day: str) -> bool:
         # Even post-training must predate the replay. Historical corpus dates alone
@@ -96,6 +106,23 @@ def frontier(day):
             yield row
 
 
+def pareto(day, benchmark, *, by_version=False):
+    """Earlier and higher is better. Keep exact ties, never infer a missing cutoff."""
+    points = []
+    for score, name, evidence in ranked(day, benchmark):
+        model = BY_NAME[name]
+        when = model.snapshot if by_version else model.cutoff_bound()
+        if when:
+            points.append((when, -score, name, evidence))
+    best = float("-inf")
+    last = None
+    for when, negative, name, evidence in sorted(points):
+        if -negative > best or (when, negative) == last:
+            best = -negative
+            last = when, negative
+            yield when, best, name, evidence
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("day", nargs="?", type=date.fromisoformat)
@@ -103,15 +130,23 @@ def main():
     group.add_argument("--rank", choices=("eci", "forecastbench", "writing"),
                        help="compare fixed versions released before the specified day")
     group.add_argument("--frontier", action="store_true", help="general capability records by release")
+    group.add_argument("--pareto", choices=("eci", "forecastbench", "writing"),
+                       help="best score at each earlier reported cutoff among eligible versions")
+    parser.add_argument("--by-version", action="store_true", help="use fixed version dates for --pareto")
     args = parser.parse_args()
     day = args.day.isoformat() if args.day else None
-    if args.rank:
+    if args.by_version and not args.pareto:
+        parser.error("--by-version requires --pareto")
+    benchmark = args.pareto or args.rank
+    if benchmark:
         if not day:
-            parser.error("--rank requires a replay date")
-        print("model", "cutoff", "fixed_by", args.rank, "evidence", sep="\t")
-        for score, name, evidence in sorted(ranked(day, args.rank), reverse=True):
+            parser.error("--rank and --pareto require a replay date")
+        rows = ((s, m, e) for _, s, m, e in pareto(day, benchmark, by_version=args.by_version)) \
+            if args.pareto else sorted(ranked(day, benchmark), reverse=True)
+        print("model", "cutoff", "fixed_by", benchmark, "evidence", sep="\t")
+        for score, name, evidence in rows:
             model = BY_NAME[name]
-            value = f"{score:.1%}" if args.rank == "writing" else str(score)
+            value = f"{score:.1%}" if benchmark == "writing" else str(score)
             print(name, model.cutoff or "-", model.snapshot, value, evidence, sep="\t")
         return
     if args.frontier:
