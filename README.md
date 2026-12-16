@@ -1,0 +1,71 @@
+# combo-futuresim
+
+**Leak-free ex-ante combinatorial forecasting benchmark and daily simulation environment.**
+
+## Why vanilla FutureSim leaks
+
+Retrospective forecasting benchmarks that author questions *after* the evaluation window ends suffer from **ex-post selection and trivia leakage**:
+- Question writers know which tail events happened, biasing base rates and phrasing toward realized outcomes.
+- Independent single-question evaluation ignores whether an agent models **joint dependence** across coupled events (e.g., an inflation print informing an FOMC rate decision, or US tariffs triggering retaliation).
+
+`combo-futuresim` fixes both:
+1. **Strictly ex-ante question generation:** Every question is created by a model whose knowledge cutoff is strictly before the question's `created_at` date (`MODEL_CUTOFFS[model] < created_at`), using **only** Epochal Time Portal search results gated at `Accept-Datetime: <created_at>T23:59:59Z`.
+2. **Dynamic mid-series question creation:** Coupled clusters open at `t0 = 2025-12-31` and spawn new follow-on questions at `t1 = 2026-01-20`, `t2 = 2026-02-15`, and `t3 = 2026-03-05`, reacting strictly to Time Portal news up to each checkpoint `t_k`.
+3. **Combinatorial structure & scoring:** Questions are grouped into causally coupled clusters with explicit `coupled_pairs` `(qid_a, qid_b, rationale)` and scored on marginal, pairwise-joint, conditional, and cluster-level proper scoring rules.
+
+## Repository layout
+
+- `src/epochal_client.py` — Stdlib `urllib` client for Epochal Time Portal (`/v1/time-portal/search` with `Accept-Datetime`) and Live Search (`/v1/search`).
+- `src/generate_dataset.py` — Ex-ante generator enforcing `MODEL_CUTOFFS[model] < created_at` (and `PRE_2026_MODELS` for Q1 2026), outputting `data/questions_ex_ante.jsonl` and `data/clusters.json`.
+- `src/resolve_dataset.py` — Post-hoc resolver using Epochal Live Search + an LLM judge, outputting `data/resolutions.jsonl` with verbatim evidence URLs and quotes.
+- `src/env.py` — `ComboFutureSimEnv`: daily simulation environment enforcing strict visibility (`created_at <= current_date < resolution_date`), dynamic appearance of mid-series questions, Time Portal–gated `search()`, and forecast submission/scoring.
+- `src/scoring.py` — Strictly proper marginal, pairwise-joint, called-off conditional, cluster perplexity, and time-weighted scoring rules.
+- `tests/test_combo_futuresim.py` — Pytest suite verifying temporal invariants, cutoff guards, environment visibility, scoring properness, and v0.1 dataset integrity.
+
+## Scoring rules
+
+- **Marginal Brier & Log Score:** $\text{BS}(p, y) = (p - y)^2$, $\text{NLL}(p, y) = -[y \log p + (1 - y)\log(1 - p)]$.
+- **Pairwise Joint Brier & Combinatorial Lift:** For a coupled pair $(Y_A, Y_B) \in \{0,1\}^2$ with 4-state forecast $P_{\text{joint}}$ and independent product $P_A \times P_B$:
+  $$\text{BS}_{\text{pair}}(P, y) = \sum_{s \in \{0,1\}^2} \bigl(P(s) - \mathbb{I}[s = (y_A, y_B)]\bigr)^2$$
+  $$\text{Combinatorial Lift} = \text{BSS}_{\text{pair}}(P_{\text{joint}}) - \text{BSS}_{\text{pair}}(P_A \times P_B)$$
+  Positive lift measures genuine cross-question dependence skill beyond marginals.
+- **Called-Off Conditional Brier:** For $q = P(B=1 \mid A=c)$, scores $(q - Y_B)^2$ when $Y_A = c$ and calls off (voids) the bet otherwise. Strictly proper because $\mathbb{E}[\mathbb{I}(A=c)(q - B)^2] = P(A=c)\,\mathbb{E}[(q - B)^2 \mid A=c]$.
+- **Cluster Joint Perplexity:** $\exp\bigl(\frac{1}{M}\sum_{m=1}^{M} -\log P(\mathbf{y}_m)\bigr)$.
+- **Time-Weighted Aggregation:** Step-function daily average over the strictly ex-ante window $[\text{created\_at}, \text{resolution\_date} - 1]$ (forecasts on or after `resolution_date` are excluded).
+
+## v0.1 Dataset Stats (Q1 2026)
+
+| Metric | Value |
+| --- | --- |
+| Evaluation window | `2026-01-01` to `2026-03-31` |
+| Generator model (cutoff) | `gpt-4o-2024-11-20` (`2023-10-31`) |
+| Total binary questions | **52** |
+| Initial (`t0 = 2025-12-31`) | **28** |
+| Mid-series (`t1` / `t2` / `t3`) | **24** (9 at `2026-01-20`, 8 at `2026-02-15`, 7 at `2026-03-05`) |
+| Coupled clusters | **7** (Macro/Markets, US Politics/Policy ×2, Conflict/Security, International Diplomacy, Tech/AI, Global Events) |
+| Explicit coupled pairs | **49** |
+| Resolutions (`YES` / `NO` / `AMBIGUOUS`) | **19** / **32** / **1** |
+| Epochal API usage | 28 Time Portal searches (generation) + 42 Live Searches (resolution) |
+
+## Quickstart
+
+```bash
+# Run the test suite (verifies invariants, env, scoring, and v0.1 dataset)
+pytest -q tests/
+
+# Step through the simulation environment
+python3 - <<'EOF'
+from src.env import ComboFutureSimEnv
+
+env = ComboFutureSimEnv("data")
+obs = env.observe()
+print(obs["current_date"], len(obs["open_questions"]), "open questions")
+for q in obs["open_questions"]:
+    env.submit_marginal(q["question_id"], 0.5)
+obs = env.next_day()
+EOF
+
+# Regenerate or resolve (requires EPOCHAL_API_KEY and OPENAI_API_KEY or OPENROUTER_API_KEY)
+python3 -m src.generate_dataset --model gpt-4o-2024-11-20 --output-dir data
+python3 -m src.resolve_dataset --questions data/questions_ex_ante.jsonl --output data/resolutions.jsonl
+```

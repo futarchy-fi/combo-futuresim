@@ -1,0 +1,411 @@
+[
+  {
+    "cluster_id": "us-macro-fed",
+    "title": "US Monetary Policy, Inflation & Rates",
+    "domain": "Macro/Markets",
+    "question_ids": [
+      "us-macro-fed-t0-01",
+      "us-macro-fed-t0-02",
+      "us-macro-fed-t0-03",
+      "us-macro-fed-t0-04",
+      "us-macro-fed-t1-01",
+      "us-macro-fed-t2-01",
+      "us-macro-fed-t3-01"
+    ],
+    "coupled_pairs": [
+      {
+        "qid_a": "us-macro-fed-t0-01",
+        "qid_b": "us-macro-fed-t0-02",
+        "rationale": "The Fed's decision on rates in January 2026 is likely influenced by inflation data, including the CPI for January 2026.",
+        "created_at": "2025-12-31"
+      },
+      {
+        "qid_a": "us-macro-fed-t0-02",
+        "qid_b": "us-macro-fed-t0-03",
+        "rationale": "If January 2026 CPI shows low inflation, it could increase the likelihood of a rate change at the March 2026 meeting.",
+        "created_at": "2025-12-31"
+      },
+      {
+        "qid_a": "us-macro-fed-t0-03",
+        "qid_b": "us-macro-fed-t0-04",
+        "rationale": "The Fed's March 2026 rate decision may depend on February 2026 CPI data, which will provide updated inflation trends.",
+        "created_at": "2025-12-31"
+      },
+      {
+        "qid_a": "us-macro-fed-t0-01",
+        "qid_b": "us-macro-fed-t0-03",
+        "rationale": "The Fed's decision in January 2026 could set a precedent or signal for its approach to the March 2026 meeting.",
+        "created_at": "2025-12-31"
+      },
+      {
+        "qid_a": "us-macro-fed-t0-02",
+        "qid_b": "us-macro-fed-t1-01",
+        "rationale": "The new question refines the focus on CPI trends by comparing January 2026's year-over-year increase to December 2025's 2.7%, directly following up on the existing CPI question.",
+        "created_at": "2026-01-20"
+      },
+      {
+        "qid_a": "us-macro-fed-t0-04",
+        "qid_b": "us-macro-fed-t2-01",
+        "rationale": "The new question refines the threshold for CPI growth in February 2026, following the unexpected easing of inflation in January 2026 as reported in recent news.",
+        "created_at": "2026-02-15"
+      },
+      {
+        "qid_a": "us-macro-fed-t0-03",
+        "qid_b": "us-macro-fed-t3-01",
+        "rationale": "The new question builds on the existing question about the March 17, 2026 meeting by focusing specifically on whether February 2026 labor market data influences the Fed's decision.",
+        "created_at": "2026-03-05"
+      }
+    ]
+  },
+  {
+    "cluster_id": "us-trade-tariffs",
+    "title": "US Tariffs, Trade Policy & Retaliation",
+    "domain": "US Politics/Policy",
+    "question_ids": [
+      "us-trade-tariffs-t0-01",
+      "us-trade-tariffs-t0-02",
+      "us-trade-tariffs-t0-03",
+      "us-trade-tariffs-t0-04",
+      "us-trade-tariffs-t1-01",
+      "us-trade-tariffs-t1-02",
+      "us-trade-tariffs-t2-01",
+      "us-trade-tariffs-t3-01"
+    ],
+    "coupled_pairs": [
+      {
+        "qid_a": "us-trade-tariffs-t0-01",
+        "qid_b": "us-trade-tariffs-t0-02",
+        "rationale": "If formal renegotiation talks for USMCA/CUSMA are initiated, it may influence the likelihood of new tariffs being imposed on Canadian aluminum or steel imports.",
+        "created_at": "2025-12-31"
+      },
+      {
+        "qid_a": "us-trade-tariffs-t0-02",
+        "qid_b": "us-trade-tariffs-t0-03",
+        "rationale": "The imposition of new U.S. tariffs on Canadian aluminum or steel imports could prompt Canada to announce retaliatory tariffs on U.S. goods.",
+        "created_at": "2025-12-31"
+      },
+      {
+        "qid_a": "us-trade-tariffs-t0-03",
+        "qid_b": "us-trade-tariffs-t0-04",
+        "rationale": "Canadian retaliatory tariffs on U.S. goods could escalate trade tensions, potentially contributing to an increase in the average U.S. tariff rate on imports from Canada.",
+        "created_at": "2025-12-31"
+      },
+      {
+        "qid_a": "us-trade-tariffs-t0-02",
+        "qid_b": "us-trade-tariffs-t1-01",
+        "rationale": "The new question directly follows up on the potential for U.S. tariffs on European countries, which could escalate trade tensions and align with broader tariff policies.",
+        "created_at": "2026-01-20"
+      },
+      {
+        "qid_a": "us-trade-tariffs-t0-03",
+        "qid_b": "us-trade-tariffs-t1-02",
+        "rationale": "The new question explores potential EU retaliatory actions, which are a logical response to U.S. tariff threats and align with the theme of retaliatory trade measures.",
+        "created_at": "2026-01-20"
+      },
+      {
+        "qid_a": "us-trade-tariffs-t0-02",
+        "qid_b": "us-trade-tariffs-t2-01",
+        "rationale": "The new question explores potential developments in U.S. tariff policy on steel and aluminum, which directly relates to the existing question about imposing new tariffs on Canadian metals.",
+        "created_at": "2026-02-15"
+      },
+      {
+        "qid_a": "us-trade-tariffs-t0-01",
+        "qid_b": "us-trade-tariffs-t3-01",
+        "rationale": "The new question builds on the existing question about USMCA renegotiation talks by focusing on potential outcomes of the bilateral discussions scheduled for mid-March.",
+        "created_at": "2026-03-05"
+      }
+    ]
+  },
+  {
+    "cluster_id": "ukraine-euro-security",
+    "title": "Russia-Ukraine Diplomacy & European Security",
+    "domain": "Conflict/Security",
+    "question_ids": [
+      "ukraine-euro-security-t0-01",
+      "ukraine-euro-security-t0-02",
+      "ukraine-euro-security-t0-03",
+      "ukraine-euro-security-t0-04",
+      "ukraine-euro-security-t1-01",
+      "ukraine-euro-security-t2-01",
+      "ukraine-euro-security-t2-02",
+      "ukraine-euro-security-t3-01"
+    ],
+    "coupled_pairs": [
+      {
+        "qid_a": "ukraine-euro-security-t0-01",
+        "qid_b": "ukraine-euro-security-t0-02",
+        "rationale": "If Russia agrees to the 20-point peace plan, it increases the likelihood of Ukraine establishing a demilitarized zone in the Donbas region as outlined in the plan.",
+        "created_at": "2025-12-31"
+      },
+      {
+        "qid_a": "ukraine-euro-security-t0-01",
+        "qid_b": "ukraine-euro-security-t0-04",
+        "rationale": "Russia's agreement to the 20-point peace plan is a key step toward achieving a ceasefire agreement.",
+        "created_at": "2025-12-31"
+      },
+      {
+        "qid_a": "ukraine-euro-security-t0-02",
+        "qid_b": "ukraine-euro-security-t0-04",
+        "rationale": "The establishment of a demilitarized zone in the Donbas region would likely precede or coincide with a broader ceasefire agreement.",
+        "created_at": "2025-12-31"
+      },
+      {
+        "qid_a": "ukraine-euro-security-t0-03",
+        "qid_b": "ukraine-euro-security-t0-04",
+        "rationale": "A formal security guarantee package from the EU for Ukraine could provide the necessary assurances to finalize a ceasefire agreement.",
+        "created_at": "2025-12-31"
+      },
+      {
+        "qid_a": "ukraine-euro-security-t0-03",
+        "qid_b": "ukraine-euro-security-t1-01",
+        "rationale": "The new question builds on the existing question about the European Union's security guarantee package by specifically addressing the role of the United States, which has been a key player in ongoing discussions.",
+        "created_at": "2026-01-20"
+      },
+      {
+        "qid_a": "ukraine-euro-security-t0-04",
+        "qid_b": "ukraine-euro-security-t2-01",
+        "rationale": "The existing question focuses on a ceasefire agreement by March 31, 2026, while the new question narrows the focus to the immediate outcome of the Geneva talks in February 2026.",
+        "created_at": "2026-02-15"
+      },
+      {
+        "qid_a": "ukraine-euro-security-t0-03",
+        "qid_b": "ukraine-euro-security-t2-02",
+        "rationale": "The existing question addresses a general EU security guarantee package, while the new question specifies the inclusion of a 20-year commitment, reflecting Ukraine's stated demands.",
+        "created_at": "2026-02-15"
+      },
+      {
+        "qid_a": "ukraine-euro-security-t2-01",
+        "qid_b": "ukraine-euro-security-t3-01",
+        "rationale": "The new question follows up on the outcome of the February 17-18 trilateral talks and addresses the impact of their postponement due to the Iran conflict.",
+        "created_at": "2026-03-05"
+      }
+    ]
+  },
+  {
+    "cluster_id": "middle-east-security",
+    "title": "Middle East Ceasefires, Iran & Red Sea",
+    "domain": "International Diplomacy",
+    "question_ids": [
+      "middle-east-security-t0-01",
+      "middle-east-security-t0-02",
+      "middle-east-security-t0-03",
+      "middle-east-security-t0-04",
+      "middle-east-security-t1-01",
+      "middle-east-security-t2-01",
+      "middle-east-security-t3-01"
+    ],
+    "coupled_pairs": [
+      {
+        "qid_a": "middle-east-security-t0-01",
+        "qid_b": "middle-east-security-t0-02",
+        "rationale": "If Hamas agrees to disarm, it is more likely that the deployment of an international stabilization force to Gaza will proceed.",
+        "created_at": "2025-12-31"
+      },
+      {
+        "qid_a": "middle-east-security-t0-03",
+        "qid_b": "middle-east-security-t0-04",
+        "rationale": "A confirmed Iranian ballistic missile test could increase the likelihood of the UN Security Council imposing new sanctions on Iran.",
+        "created_at": "2025-12-31"
+      },
+      {
+        "qid_a": "middle-east-security-t0-02",
+        "qid_b": "middle-east-security-t0-04",
+        "rationale": "The deployment of an international stabilization force to Gaza may shift diplomatic focus and influence the UN Security Council's decision-making regarding sanctions on Iran.",
+        "created_at": "2025-12-31"
+      },
+      {
+        "qid_a": "middle-east-security-t0-01",
+        "qid_b": "middle-east-security-t1-01",
+        "rationale": "The new question builds on the existing question about Hamas disarmament by addressing a specific hostage-related obligation tied to the ceasefire's second phase.",
+        "created_at": "2026-01-20"
+      },
+      {
+        "qid_a": "middle-east-security-t0-04",
+        "qid_b": "middle-east-security-t2-01",
+        "rationale": "The existing question focuses on sanctions on Iran, and the new question explores a related development regarding China's role in Iranian oil exports, which could influence sanctions discussions.",
+        "created_at": "2026-02-15"
+      },
+      {
+        "qid_a": "middle-east-security-t0-04",
+        "qid_b": "middle-east-security-t3-01",
+        "rationale": "The existing question focuses on sanctions against Iran, while the new question explores Egypt's potential mediation efforts, which could influence diplomatic dynamics and sanctions discussions.",
+        "created_at": "2026-03-05"
+      }
+    ]
+  },
+  {
+    "cluster_id": "us-china-ai-tech",
+    "title": "Frontier AI, US-China Chip Controls & Tech Regulation",
+    "domain": "Tech/AI",
+    "question_ids": [
+      "us-china-ai-tech-t0-01",
+      "us-china-ai-tech-t0-02",
+      "us-china-ai-tech-t0-03",
+      "us-china-ai-tech-t0-04",
+      "us-china-ai-tech-t1-01",
+      "us-china-ai-tech-t1-02",
+      "us-china-ai-tech-t2-01",
+      "us-china-ai-tech-t3-01"
+    ],
+    "coupled_pairs": [
+      {
+        "qid_a": "us-china-ai-tech-t0-01",
+        "qid_b": "us-china-ai-tech-t0-03",
+        "rationale": "If Nvidia ships a significant number of H200 chips to China by mid-February, it may influence their decision to place a large follow-up order with TSMC.",
+        "created_at": "2025-12-31"
+      },
+      {
+        "qid_a": "us-china-ai-tech-t0-02",
+        "qid_b": "us-china-ai-tech-t0-01",
+        "rationale": "New U.S. export controls could constrain Nvidia's ability to ship H200 chips to China, directly impacting the outcome of the shipment question.",
+        "created_at": "2025-12-31"
+      },
+      {
+        "qid_a": "us-china-ai-tech-t0-03",
+        "qid_b": "us-china-ai-tech-t0-04",
+        "rationale": "If Nvidia places a large order with TSMC, it could prompt the Chinese government to respond with policies or subsidies to bolster domestic AI chip production.",
+        "created_at": "2025-12-31"
+      },
+      {
+        "qid_a": "us-china-ai-tech-t0-02",
+        "qid_b": "us-china-ai-tech-t0-04",
+        "rationale": "New U.S. export controls could incentivize the Chinese government to accelerate domestic AI chip production through new policies or subsidies.",
+        "created_at": "2025-12-31"
+      },
+      {
+        "qid_a": "us-china-ai-tech-t0-01",
+        "qid_b": "us-china-ai-tech-t1-01",
+        "rationale": "The new question narrows the focus on Nvidia's H200 shipments to China, complementing the broader shipment target in the existing question.",
+        "created_at": "2026-01-20"
+      },
+      {
+        "qid_a": "us-china-ai-tech-t0-02",
+        "qid_b": "us-china-ai-tech-t1-02",
+        "rationale": "The new question builds on the existing question about export controls by specifying a potential TPP threshold restriction, reflecting recent policy discussions.",
+        "created_at": "2026-01-20"
+      },
+      {
+        "qid_a": "us-china-ai-tech-t0-01",
+        "qid_b": "us-china-ai-tech-t2-01",
+        "rationale": "The new question builds on the uncertainty surrounding Nvidia's ability to ship H200 chips to China, as highlighted by the existing question and recent news about U.S. security reviews.",
+        "created_at": "2026-02-15"
+      },
+      {
+        "qid_a": "us-china-ai-tech-t2-01",
+        "qid_b": "us-china-ai-tech-t3-01",
+        "rationale": "The new question builds on the existing question about Nvidia receiving export approvals by focusing on a potential cap that could directly impact such approvals.",
+        "created_at": "2026-03-05"
+      }
+    ]
+  },
+  {
+    "cluster_id": "global-energy-markets",
+    "title": "OPEC+ Supply, Oil Prices & Global Energy",
+    "domain": "Global Events",
+    "question_ids": [
+      "global-energy-markets-t0-01",
+      "global-energy-markets-t0-02",
+      "global-energy-markets-t0-03",
+      "global-energy-markets-t0-04",
+      "global-energy-markets-t1-01",
+      "global-energy-markets-t2-01",
+      "global-energy-markets-t3-01"
+    ],
+    "coupled_pairs": [
+      {
+        "qid_a": "global-energy-markets-t0-01",
+        "qid_b": "global-energy-markets-t0-02",
+        "rationale": "If Brent crude prices fall below $55 early in Q1, it may increase the likelihood of OPEC+ announcing a production cut to stabilize prices.",
+        "created_at": "2025-12-31"
+      },
+      {
+        "qid_a": "global-energy-markets-t0-02",
+        "qid_b": "global-energy-markets-t0-03",
+        "rationale": "An OPEC+ production cut could influence Brent crude prices, potentially preventing the average price from falling below $60 in February.",
+        "created_at": "2025-12-31"
+      },
+      {
+        "qid_a": "global-energy-markets-t0-03",
+        "qid_b": "global-energy-markets-t0-04",
+        "rationale": "If Brent crude prices remain low, it may signal broader energy market trends that could impact U.S. natural gas futures prices in March.",
+        "created_at": "2025-12-31"
+      },
+      {
+        "qid_a": "global-energy-markets-t0-02",
+        "qid_b": "global-energy-markets-t1-01",
+        "rationale": "The new question refines the scope of potential OPEC+ production cuts, complementing the broader existing question about a larger cut of 1 million barrels per day.",
+        "created_at": "2026-01-20"
+      },
+      {
+        "qid_a": "global-energy-markets-t0-02",
+        "qid_b": "global-energy-markets-t2-01",
+        "rationale": "The new question complements the existing question by exploring the possibility of a production increase, given recent reports of OPEC+ leaning towards resuming production increases.",
+        "created_at": "2026-02-15"
+      },
+      {
+        "qid_a": "global-energy-markets-t2-01",
+        "qid_b": "global-energy-markets-t3-01",
+        "rationale": "The existing question focuses on OPEC+ production changes, while the new question examines the potential impact of these changes and the ongoing Middle East conflict on Brent crude oil prices.",
+        "created_at": "2026-03-05"
+      }
+    ]
+  },
+  {
+    "cluster_id": "us-congress-governance",
+    "title": "US Fiscal Policy, Congress & Governance",
+    "domain": "US Politics/Policy",
+    "question_ids": [
+      "us-congress-governance-t0-01",
+      "us-congress-governance-t0-02",
+      "us-congress-governance-t0-03",
+      "us-congress-governance-t0-04",
+      "us-congress-governance-t1-01",
+      "us-congress-governance-t2-01",
+      "us-congress-governance-t3-01"
+    ],
+    "coupled_pairs": [
+      {
+        "qid_a": "us-congress-governance-t0-01",
+        "qid_b": "us-congress-governance-t0-02",
+        "rationale": "If Congress fails to pass a full federal budget by January 30, 2026, it increases the likelihood of a government shutdown starting January 31, 2026.",
+        "created_at": "2025-12-31"
+      },
+      {
+        "qid_a": "us-congress-governance-t0-01",
+        "qid_b": "us-congress-governance-t0-03",
+        "rationale": "If Congress is focused on passing a full federal budget by January 30, 2026, it may delay action on ACA subsidies, affecting the likelihood of meeting the February 29, 2026, deadline.",
+        "created_at": "2025-12-31"
+      },
+      {
+        "qid_a": "us-congress-governance-t0-03",
+        "qid_b": "us-congress-governance-t0-04",
+        "rationale": "If Congress passes legislation to extend ACA subsidies, it may signal a willingness to amend other provisions of the One Big Beautiful Bill Act, potentially affecting its tax provisions.",
+        "created_at": "2025-12-31"
+      },
+      {
+        "qid_a": "us-congress-governance-t0-02",
+        "qid_b": "us-congress-governance-t0-04",
+        "rationale": "A government shutdown could delay legislative action, reducing the likelihood of changes to the One Big Beautiful Bill Act's tax provisions by March 15, 2026.",
+        "created_at": "2025-12-31"
+      },
+      {
+        "qid_a": "us-congress-governance-t0-02",
+        "qid_b": "us-congress-governance-t1-01",
+        "rationale": "This follow-on question addresses the progress of appropriations bills, which directly impacts the likelihood of a government shutdown after January 31, 2026.",
+        "created_at": "2026-01-20"
+      },
+      {
+        "qid_a": "us-congress-governance-t0-02",
+        "qid_b": "us-congress-governance-t2-01",
+        "rationale": "The new question directly follows up on the existing question about a potential government shutdown, focusing specifically on the resolution of the ongoing DHS shutdown.",
+        "created_at": "2026-02-15"
+      },
+      {
+        "qid_a": "us-congress-governance-t2-01",
+        "qid_b": "us-congress-governance-t3-01",
+        "rationale": "The existing question addresses whether the DHS shutdown would end by February 29, 2026, while the new question extends the timeline to assess whether funding legislation will pass by March 31, 2026, given the ongoing impasse.",
+        "created_at": "2026-03-05"
+      }
+    ]
+  }
+]

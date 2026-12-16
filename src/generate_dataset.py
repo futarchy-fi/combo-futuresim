@@ -1,0 +1,544 @@
+"""Ex-ante combinatorial forecasting dataset generator for Q1 2026.
+
+Zero future knowledge guarantee:
+1. Generator model MUST be in PRE_2026_MODELS (strictly pre-2026 knowledge cutoff).
+2. Generator ONLY sees Epochal Time Portal search results gated at
+   Accept-Datetime: <checkpoint_date>T23:59:59Z.
+3. Dynamic mid-series checkpoints (t0=2025-12-31, t1=2026-01-20, t2=2026-02-15,
+   t3=2026-03-05) spawn coupled follow-on questions reacting strictly to news up to t_k.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import sys
+import time
+import urllib.error
+import urllib.request
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+from src.epochal_client import EpochalClient, load_secret
+
+# Hard allowlist of models with documented knowledge cutoff dates (YYYY-MM-DD).
+# Any generator model MUST satisfy MODEL_CUTOFFS[model] < created_at.
+MODEL_CUTOFFS: dict[str, str] = {
+    "gpt-4o-2024-11-20": "2023-10-31",
+    "openai/gpt-4o-2024-11-20": "2023-10-31",
+    "gpt-4.1-2025-04-14": "2024-06-30",
+    "openai/gpt-4.1-2025-04-14": "2024-06-30",
+    "gpt-4.1-mini-2025-04-14": "2024-06-30",
+    "openai/gpt-4.1-mini-2025-04-14": "2024-06-30",
+    "anthropic/claude-sonnet-4": "2025-03-31",
+    "claude-sonnet-4-20250514": "2025-03-31",
+    "anthropic/claude-sonnet-4.5": "2025-07-31",
+    "claude-sonnet-4-5-20250929": "2025-07-31",
+}
+
+# Backwards-compatible view of strictly pre-2026 models (YYYY-MM cutoff).
+PRE_2026_MODELS: dict[str, str] = {
+    m: cutoff[:7] for m, cutoff in MODEL_CUTOFFS.items() if cutoff < "2026-01-01"
+}
+
+SERIES_END_DATE = "2026-03-31"
+
+CHECKPOINTS: list[tuple[str, str]] = [
+    ("t0", "2025-12-31"),
+    ("t1", "2026-01-20"),
+    ("t2", "2026-02-15"),
+    ("t3", "2026-03-05"),
+]
+
+CLUSTER_SPECS: list[dict[str, Any]] = [
+    {
+        "cluster_id": "us-macro-fed",
+        "title": "US Monetary Policy, Inflation & Rates",
+        "domain": "Macro/Markets",
+        "queries": {
+            "t0": "Federal Reserve FOMC interest rate cut outlook January March 2026 inflation CPI",
+            "t1": "Federal Reserve FOMC January 2026 rate decision CPI inflation Treasury yields",
+            "t2": "Federal Reserve Powell testimony February 2026 CPI inflation March FOMC rate cut",
+            "t3": "Federal Reserve March 2026 FOMC meeting rate decision PCE inflation jobs report",
+        },
+        "counts": {"t0": 4, "t1": 1, "t2": 1, "t3": 1},
+    },
+    {
+        "cluster_id": "us-trade-tariffs",
+        "title": "US Tariffs, Trade Policy & Retaliation",
+        "domain": "US Politics/Policy",
+        "queries": {
+            "t0": "US tariff policy China Mexico Canada Europe trade war outlook 2026",
+            "t1": "US tariffs January 2026 executive order China Canada Mexico EU trade retaliation",
+            "t2": "US tariffs February 2026 steel aluminum reciprocal tariffs China EU retaliation",
+            "t3": "US tariffs March 2026 Canada Mexico China implementation trade deal exemption",
+        },
+        "counts": {"t0": 4, "t1": 2, "t2": 1, "t3": 1},
+    },
+    {
+        "cluster_id": "ukraine-euro-security",
+        "title": "Russia-Ukraine Diplomacy & European Security",
+        "domain": "Conflict/Security",
+        "queries": {
+            "t0": "Russia Ukraine war ceasefire negotiations NATO EU sanctions outlook 2026",
+            "t1": "Russia Ukraine ceasefire talks January 2026 US aid NATO Europe sanctions",
+            "t2": "Russia Ukraine peace negotiations February 2026 Munich Security Conference US talks",
+            "t3": "Russia Ukraine ceasefire talks March 2026 US military aid EU defense summit",
+        },
+        "counts": {"t0": 4, "t1": 1, "t2": 2, "t3": 1},
+    },
+    {
+        "cluster_id": "middle-east-security",
+        "title": "Middle East Ceasefires, Iran & Red Sea",
+        "domain": "International Diplomacy",
+        "queries": {
+            "t0": "Gaza ceasefire Israel Iran nuclear talks Red Sea Houthi outlook 2026",
+            "t1": "Gaza ceasefire hostage deal January 2026 Israel Lebanon Iran Red Sea",
+            "t2": "Gaza ceasefire phase two February 2026 Israel Hamas Iran nuclear sanctions",
+            "t3": "Gaza ceasefire March 2026 Israel Hamas Iran nuclear talks Houthi Red Sea",
+        },
+        "counts": {"t0": 4, "t1": 1, "t2": 1, "t3": 1},
+    },
+    {
+        "cluster_id": "us-china-ai-tech",
+        "title": "Frontier AI, US-China Chip Controls & Tech Regulation",
+        "domain": "Tech/AI",
+        "queries": {
+            "t0": "US China AI chip export controls Nvidia OpenAI Anthropic DeepSeek TikTok 2026",
+            "t1": "AI models January 2026 OpenAI DeepSeek Anthropic US chip export controls TikTok",
+            "t2": "AI frontier models February 2026 OpenAI Anthropic Google Nvidia export controls",
+            "t3": "AI releases March 2026 OpenAI Anthropic Google Nvidia GTC US China tech policy",
+        },
+        "counts": {"t0": 4, "t1": 2, "t2": 1, "t3": 1},
+    },
+    {
+        "cluster_id": "global-energy-markets",
+        "title": "OPEC+ Supply, Oil Prices & Global Energy",
+        "domain": "Global Events",
+        "queries": {
+            "t0": "OPEC+ oil production Brent crude price European natural gas outlook 2026",
+            "t1": "OPEC+ oil output January 2026 Brent crude prices US energy sanctions Russia",
+            "t2": "OPEC+ February 2026 oil supply cut Brent crude European gas storage prices",
+            "t3": "OPEC+ March 2026 production increase decision Brent crude oil price",
+        },
+        "counts": {"t0": 4, "t1": 1, "t2": 1, "t3": 1},
+    },
+    {
+        "cluster_id": "us-congress-governance",
+        "title": "US Fiscal Policy, Congress & Governance",
+        "domain": "US Politics/Policy",
+        "queries": {
+            "t0": "US Congress federal budget government shutdown debt ceiling tax bill outlook 2026",
+            "t1": "US Congress January 2026 budget reconciliation debt ceiling shutdown deadline",
+            "t2": "US Congress February 2026 government funding shutdown March deadline reconciliation",
+            "t3": "US Congress March 2026 government shutdown funding bill continuing resolution",
+        },
+        "counts": {"t0": 4, "t1": 1, "t2": 1, "t3": 1},
+    },
+]
+
+
+def assert_model_cutoff_before(model: str, created_at: str) -> str:
+    """Enforce that `model` has a known cutoff date strictly before `created_at`."""
+    if model not in MODEL_CUTOFFS:
+        allowed = ", ".join(sorted(MODEL_CUTOFFS))
+        raise ValueError(
+            f"Model {model!r} is NOT in MODEL_CUTOFFS allowlist. "
+            f"Refusing to generate ex-ante questions with an unverified model. "
+            f"Allowed models: {allowed}"
+        )
+    cutoff = MODEL_CUTOFFS[model]
+    if not (date.fromisoformat(cutoff) < date.fromisoformat(created_at)):
+        raise ValueError(
+            f"Model {model!r} cutoff ({cutoff}) is NOT strictly before created_at ({created_at})."
+        )
+    return cutoff
+
+
+def assert_pre_2026_model(model: str) -> str:
+    """Enforce that the generator model has a strictly pre-2026 knowledge cutoff."""
+    if model not in PRE_2026_MODELS:
+        allowed = ", ".join(sorted(PRE_2026_MODELS))
+        raise ValueError(
+            f"Model {model!r} is NOT in PRE_2026_MODELS allowlist. "
+            f"Refusing to generate ex-ante questions with a potentially post-2025 model. "
+            f"Allowed models: {allowed}"
+        )
+    assert_model_cutoff_before(model, "2026-01-01")
+    return PRE_2026_MODELS[model]
+
+
+def call_chat_llm(
+    model: str,
+    system_prompt: str,
+    user_prompt: str,
+    provider: str = "auto",
+    temperature: float = 0.2,
+    max_tokens: int = 2200,
+) -> str:
+    """Call OpenAI or OpenRouter chat completions via stdlib urllib."""
+    if provider == "auto":
+        provider = "openrouter" if "/" in model else "openai"
+
+    if provider == "openrouter":
+        url = "https://openrouter.ai/api/v1/chat/completions"
+        api_key = load_secret("OPENROUTER_API_KEY", "openrouter-api-key")
+    elif provider == "openai":
+        url = "https://api.openai.com/v1/chat/completions"
+        api_key = load_secret("OPENAI_API_KEY", "openai-mats-general")
+    else:
+        raise ValueError(f"Unsupported provider: {provider!r}")
+
+    payload = {
+        "model": model,
+        "temperature": temperature,
+        "max_tokens": max_tokens,
+        "response_format": {"type": "json_object"},
+        "messages": [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ],
+    }
+    headers = {
+        "Content-Type": "application/json",
+        "Authorization": f"Bearer {api_key}",
+    }
+    data = json.dumps(payload).encode("utf-8")
+
+    last_err: Exception | None = None
+    for attempt in range(3):
+        req = urllib.request.Request(url, data=data, headers=headers, method="POST")
+        try:
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                body = json.loads(resp.read().decode("utf-8"))
+                return body["choices"][0]["message"]["content"]
+        except urllib.error.HTTPError as exc:
+            err_text = exc.read().decode("utf-8", errors="replace")[:400]
+            last_err = RuntimeError(f"LLM HTTP {exc.code} ({provider}/{model}): {err_text}")
+            if exc.code in (429, 500, 502, 503, 504) and attempt < 2:
+                time.sleep(2.0 * (2**attempt))
+                continue
+            raise last_err from exc
+        except urllib.error.URLError as exc:
+            last_err = RuntimeError(f"LLM network error ({provider}/{model}): {exc}")
+            if attempt < 2:
+                time.sleep(2.0 * (2**attempt))
+                continue
+            raise last_err from exc
+    assert last_err is not None
+    raise last_err
+
+
+def _extract_json(raw: str) -> dict[str, Any]:
+    text = raw.strip()
+    if text.startswith("```"):
+        text = re.sub(r"^```(?:json)?\s*", "", text)
+        text = re.sub(r"\s*```$", "", text)
+    return json.loads(text)
+
+
+def _format_news_context(results: list[dict[str, Any]]) -> str:
+    lines = []
+    for idx, r in enumerate(results, 1):
+        pub = r.get("published_at") or "unknown-date"
+        lines.append(
+            f"[{idx}] {r['title']} ({pub}) — {r['url']}\n"
+            f"Snippet: {r['snippet'][:600]}"
+        )
+    return "\n\n".join(lines)
+
+
+def _validate_resolution_date(created_at: str, resolution_date: str) -> str:
+    d_created = date.fromisoformat(created_at)
+    d_res = date.fromisoformat(resolution_date)
+    d_end = date.fromisoformat(SERIES_END_DATE)
+    if not (d_created < d_res <= d_end):
+        raise ValueError(
+            f"Invalid resolution_date {resolution_date!r} for created_at={created_at!r}; "
+            f"must satisfy created_at < resolution_date <= {SERIES_END_DATE}"
+        )
+    return resolution_date
+
+
+def _build_t0_prompt(
+    cluster: dict[str, Any],
+    checkpoint_date: str,
+    n_questions: int,
+    news_text: str,
+) -> tuple[str, str]:
+    system = (
+        "You are an expert forecasting market designer operating strictly on "
+        f"{checkpoint_date}. You have ZERO knowledge of events after {checkpoint_date}. "
+        "Design crisp, unambiguously resolvable binary YES/NO forecasting questions for Q1 2026 "
+        "(resolving strictly after 2025-12-31 and on or before 2026-03-31) that form a "
+        "causally coupled combinatorial cluster.\n"
+        "Rules:\n"
+        "- Every question must be strictly binary (YES/NO), verifiable from public primary sources "
+        "(official releases, Fed/BLS/EIA/OPEC/Congress/SEC/company press releases, major wire services).\n"
+        "- Avoid vague wording ('significant', 'major'); specify concrete thresholds, actions, or dates.\n"
+        "- Include both earlier-Q1 questions (Jan/Feb 2026) and later-Q1 questions (Mar 2026) so outcomes "
+        "causally inform each other.\n"
+        "- Specify 3 to 5 explicit coupled_pairs where outcome A causally informs or constrains outcome B.\n"
+        "- Return valid JSON only."
+    )
+    user = (
+        f"Cluster: {cluster['title']} (id: {cluster['cluster_id']}, domain: {cluster['domain']})\n"
+        f"Current date (strict cutoff): {checkpoint_date}\n"
+        f"Generate exactly {n_questions} binary YES/NO questions.\n\n"
+        f"Epochal Time Portal news strictly up to {checkpoint_date}T23:59:59Z:\n"
+        f"{news_text}\n\n"
+        "Return JSON with schema:\n"
+        "{\n"
+        '  "questions": [\n'
+        "    {\n"
+        '      "local_idx": 1,\n'
+        '      "question": "Will ... before/by <date>?",\n'
+        '      "resolution_date": "YYYY-MM-DD",\n'
+        '      "resolution_criteria": "Resolves YES if ... according to <primary source>. Otherwise NO."\n'
+        "    }\n"
+        "  ],\n"
+        '  "coupled_pairs": [\n'
+        "    {\n"
+        '      "idx_a": 1,\n'
+        '      "idx_b": 2,\n'
+        '      "rationale": "One sentence explaining the causal/informational coupling between A and B."\n'
+        "    }\n"
+        "  ]\n"
+        "}"
+    )
+    return system, user
+
+
+def _build_followup_prompt(
+    cluster: dict[str, Any],
+    checkpoint: str,
+    checkpoint_date: str,
+    n_questions: int,
+    existing_questions: list[dict[str, Any]],
+    news_text: str,
+) -> tuple[str, str]:
+    existing_summary = "\n".join(
+        f"- {q['question_id']} (created {q['created_at']}, resolves {q['resolution_date']}): {q['question']}"
+        for q in existing_questions
+    )
+    system = (
+        "You are an expert forecasting market designer operating strictly on "
+        f"{checkpoint_date}. You have ZERO knowledge of events after {checkpoint_date}. "
+        "Your job is to spawn NEW mid-series follow-on binary YES/NO forecasting questions "
+        f"that react directly to news developments up to {checkpoint_date} and couple with "
+        "existing open or recently resolved questions in the same cluster.\n"
+        "Rules:\n"
+        f"- Every new question MUST have resolution_date strictly AFTER {checkpoint_date} "
+        f"and on or before {SERIES_END_DATE}.\n"
+        "- Do NOT duplicate any existing question.\n"
+        "- Every new question must be concrete, binary YES/NO, and verifiable from primary public sources.\n"
+        "- Link each new question to at least one existing question in coupled_pairs.\n"
+        "- Return valid JSON only."
+    )
+    user = (
+        f"Cluster: {cluster['title']} (id: {cluster['cluster_id']}, domain: {cluster['domain']})\n"
+        f"Checkpoint: {checkpoint} | Current date (strict cutoff): {checkpoint_date}\n"
+        f"Generate exactly {n_questions} NEW mid-series binary YES/NO question(s).\n\n"
+        f"Existing questions in this cluster:\n{existing_summary}\n\n"
+        f"Epochal Time Portal news strictly up to {checkpoint_date}T23:59:59Z:\n"
+        f"{news_text}\n\n"
+        "Return JSON with schema:\n"
+        "{\n"
+        '  "questions": [\n'
+        "    {\n"
+        '      "local_idx": 1,\n'
+        '      "parent_question_id": "<existing question_id this follows up on>",\n'
+        '      "question": "Will ...?",\n'
+        '      "resolution_date": "YYYY-MM-DD",\n'
+        '      "resolution_criteria": "Resolves YES if ... according to <primary source>. Otherwise NO."\n'
+        "    }\n"
+        "  ],\n"
+        '  "coupled_pairs": [\n'
+        "    {\n"
+        '      "existing_qid": "<existing question_id>",\n'
+        '      "new_local_idx": 1,\n'
+        '      "rationale": "One sentence explaining how the existing question and new follow-on are coupled."\n'
+        "    }\n"
+        "  ]\n"
+        "}"
+    )
+    return system, user
+
+
+def generate_dataset(
+    model: str = "gpt-4o-2024-11-20",
+    provider: str = "auto",
+    output_dir: Path = Path("data"),
+) -> dict[str, Any]:
+    """Run full ex-ante generation across all clusters and checkpoints."""
+    cutoff = assert_pre_2026_model(model)
+    client = EpochalClient()
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+    all_questions: list[dict[str, Any]] = []
+    clusters_out: list[dict[str, Any]] = []
+
+    for cluster in CLUSTER_SPECS:
+        cid = cluster["cluster_id"]
+        cluster_questions: list[dict[str, Any]] = []
+        cluster_pairs: list[dict[str, Any]] = []
+        seen_pairs: set[tuple[str, str]] = set()
+
+        print(f"\n=== Cluster: {cid} ({cluster['domain']}) ===", flush=True)
+
+        for checkpoint, cp_date in CHECKPOINTS:
+            assert_model_cutoff_before(model, cp_date)
+            n_q = cluster["counts"][checkpoint]
+            query = cluster["queries"][checkpoint]
+            resp = client.time_portal_search(query=query, as_of=cp_date, max_results=6)
+            news_text = _format_news_context(resp.results)
+            source_urls = [r["url"] for r in resp.results if r.get("url")]
+
+            if checkpoint == "t0":
+                sys_p, usr_p = _build_t0_prompt(cluster, cp_date, n_q, news_text)
+            else:
+                sys_p, usr_p = _build_followup_prompt(
+                    cluster, checkpoint, cp_date, n_q, cluster_questions, news_text
+                )
+
+            raw = call_chat_llm(model=model, system_prompt=sys_p, user_prompt=usr_p, provider=provider)
+            parsed = _extract_json(raw)
+
+            local_to_qid: dict[int, str] = {}
+            new_qs = parsed.get("questions", [])[:n_q]
+            for seq_idx, item in enumerate(new_qs, 1):
+                local_idx = int(item.get("local_idx", seq_idx))
+                qid = f"{cid}-{checkpoint}-{seq_idx:02d}"
+                res_date = item["resolution_date"].strip()
+                # Clamp if model accidentally proposed <= cp_date or > SERIES_END_DATE
+                try:
+                    res_date = _validate_resolution_date(cp_date, res_date)
+                except ValueError:
+                    res_date = SERIES_END_DATE
+
+                q_text = item["question"].strip()
+                if not q_text.endswith("?"):
+                    q_text += "?"
+
+                record: dict[str, Any] = {
+                    "question_id": qid,
+                    "cluster_id": cid,
+                    "domain": cluster["domain"],
+                    "checkpoint": checkpoint,
+                    "created_at": cp_date,
+                    "epochal_as_of": cp_date,
+                    "resolution_date": res_date,
+                    "question": q_text,
+                    "resolution_criteria": item["resolution_criteria"].strip(),
+                    "generator_model": model,
+                    "generator_knowledge_cutoff": cutoff,
+                    "epochal_query": query,
+                    "source_urls": source_urls[:5],
+                }
+                if checkpoint != "t0":
+                    parent_qid = item.get("parent_question_id")
+                    valid_ids = {q["question_id"] for q in cluster_questions}
+                    record["parent_question_id"] = (
+                        parent_qid if parent_qid in valid_ids else cluster_questions[0]["question_id"]
+                    )
+                local_to_qid[local_idx] = qid
+                cluster_questions.append(record)
+                all_questions.append(record)
+
+            # Register coupled pairs
+            valid_cluster_ids = {q["question_id"] for q in cluster_questions}
+            for pair in parsed.get("coupled_pairs", []):
+                if checkpoint == "t0":
+                    qa = local_to_qid.get(int(pair.get("idx_a", -1)))
+                    qb = local_to_qid.get(int(pair.get("idx_b", -1)))
+                else:
+                    qa = pair.get("existing_qid")
+                    qb = local_to_qid.get(int(pair.get("new_local_idx", -1)))
+                rationale = (pair.get("rationale") or "").strip()
+                if (
+                    qa
+                    and qb
+                    and qa != qb
+                    and qa in valid_cluster_ids
+                    and qb in valid_cluster_ids
+                    and rationale
+                ):
+                    key = (min(qa, qb), max(qa, qb))
+                    if key not in seen_pairs:
+                        seen_pairs.add(key)
+                        cluster_pairs.append(
+                            {
+                                "qid_a": qa,
+                                "qid_b": qb,
+                                "rationale": rationale,
+                                "created_at": cp_date,
+                            }
+                        )
+
+            print(
+                f"  [{checkpoint} @ {cp_date}] +{len(new_qs)} questions "
+                f"(TimePortal calls so far: {client.time_portal_calls})",
+                flush=True,
+            )
+
+        clusters_out.append(
+            {
+                "cluster_id": cid,
+                "title": cluster["title"],
+                "domain": cluster["domain"],
+                "question_ids": [q["question_id"] for q in cluster_questions],
+                "coupled_pairs": cluster_pairs,
+            }
+        )
+
+    questions_path = output_dir / "questions_ex_ante.jsonl"
+    with questions_path.open("w", encoding="utf-8") as f:
+        for q in all_questions:
+            f.write(json.dumps(q, ensure_ascii=False) + "\n")
+
+    clusters_path = output_dir / "clusters.json"
+    with clusters_path.open("w", encoding="utf-8") as f:
+        json.dump(clusters_out, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+
+    summary = {
+        "total_questions": len(all_questions),
+        "t0_questions": sum(1 for q in all_questions if q["checkpoint"] == "t0"),
+        "mid_series_questions": sum(1 for q in all_questions if q["checkpoint"] != "t0"),
+        "clusters": len(clusters_out),
+        "coupled_pairs": sum(len(c["coupled_pairs"]) for c in clusters_out),
+        "time_portal_calls": client.time_portal_calls,
+        "generator_model": model,
+        "generator_knowledge_cutoff": cutoff,
+    }
+    print("\nGeneration summary:", json.dumps(summary, indent=2), flush=True)
+    return summary
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Generate ex-ante Q1 2026 combo-futuresim dataset.")
+    parser.add_argument(
+        "--model",
+        default="gpt-4o-2024-11-20",
+        help="Strictly pre-2026 generator model (enforced against PRE_2026_MODELS).",
+    )
+    parser.add_argument(
+        "--provider",
+        default="auto",
+        choices=["auto", "openai", "openrouter"],
+        help="LLM API provider (auto detects openrouter if model contains '/').",
+    )
+    parser.add_argument(
+        "--output-dir",
+        default="data",
+        help="Output directory for questions_ex_ante.jsonl and clusters.json.",
+    )
+    args = parser.parse_args()
+    generate_dataset(model=args.model, provider=args.provider, output_dir=Path(args.output_dir))
+
+
+if __name__ == "__main__":
+    main()
