@@ -1,26 +1,58 @@
 # combo-futuresim
 
-**306 historical market questions** across every day of the [FutureSim window](https://github.com/OpenForecaster/futuresim/blob/908322f/configs/minimalHarness/aljazeera2026Q1_codex_gpt55_lancedb_search.yaml), December 31, 2025 through March 28, 2026. The average forecast horizon is 18.9 days and the median is 19 days.
+Two catalogues cover the same 88-day [FutureSim window](https://github.com/OpenForecaster/futuresim/blob/908322f/configs/minimalHarness/aljazeera2026Q1_codex_gpt55_lancedb_search.yaml), December 31, 2025 through March 28, 2026.
+
+| Questions | Who chose the events and terms? | Available now |
+| --- | --- | --- |
+| [Historical agents](data/2026Q1/historical/browse.csv) | A 2025 model working forward one day at a time | 161 first-review proposals, 28 screened for forecasting, no rulings yet |
+| [Curated](data/2026Q1/browse.csv) | A retrospectively designed calendar and templates ranked against dated evidence | 306 proposals, 234 blind passes, 287 with supplemental evidence |
+
+## Historical agents
+
+```sh
+python -m src.catalogue 2026-01-24 --historical --jsonl
+```
+
+This prints only the screened questions created that day. An empty day emits nothing. Keep evaluation separate from the curated replay. The [full table](data/2026Q1/historical/browse.csv) includes held questions and the reason for each decision.
+
+1. At 23:59:59 UTC, run [seven generic searches](src/historical.py) through Epochal Time Portal. Check query, cutoff and publication time. Select up to four distinct headlines per search. The model sees titles, dates and publishers. It has no tools, curated questions, answer key or later batches.
+2. A scout sees the last 18 retained question texts and chooses up to three leads and research queries. Run these searches at the same cutoff. The writer gets each lead with up to five further headlines. It chooses all wording, outcomes, deadlines and rules. Require a target in 10–30 days.
+3. A fresh context reviews each structurally valid proposal and cites a further headline. The [daily record](data/2026Q1/historical/days.jsonl) covers 251 drafts, 235 sent for review and 161 retained across 72 days. Days with zero retained questions stay in order. [Each proposal](data/2026Q1/historical/questions.jsonl) preserves the original terms. Its first source is the lead and `support` indexes the additional evidence starting at one.
+4. [Challenge each retained proposal](data/2026Q1/historical/audit.jsonl) in another fresh context with an as-of search for the question, its weekday and up to 12 earlier questions. Check for duplicates, impossible dates and known outcomes. Conservative checks also hold unclear observation windows, ambiguous voids, omitted context and rules without a dated page on the named website. A page establishes the publisher's presence, not the availability of the exact future record. The table applies these holds even where the model passed a draft.
+
+The run used Cerebras `gpt-oss-120b` for every role. The [model](data/models.csv) existed in 2025. The service returned the expected identifier, but hosted weights cannot be independently verified. The prompts were developed using December 31 through January 2. Those three days are marked development and excluded from the screened feed. Their retained proposals remain in the chronological history. We adjusted the checks after seeing drafts. This is a retrospective simulation. Archived headlines can have later edits, and repeated calls to the same model can share errors.
+
+**28 binary questions on 23 days passed.** Another 130 need review and three are development examples. Only one of the 161 proposals is ordered. No categorical question survived the first review. No outcome has been assigned to this set. Do not score it against the curated key.
+
+The [generator](src/historical.py) replays a private archive using `build(archive, through)`. It checks saved requests, model identity and the chain of daily hashes. Fresh runs take callbacks for model completion and dated search. Raw responses and rejected drafts stay private. The public reader needs neither key nor archive.
+
+## Curated questions
+
+The average forecast horizon is 18.9 days and the median is 19 days.
 
 [Questions and rules](data/2026Q1/browse.csv) · [Dated sources](data/2026Q1/questions.jsonl) · [Blind reviews](data/2026Q1/audit.jsonl) · [Rulings and evidence](data/2026Q1/resolutions.jsonl) · [Model catalogue](data/models.csv)
 
-## Replay Q1
+### Replay curated Q1
 
 Use Python 3.11 or newer. The replay runs offline with the standard library.
 
 ```sh
 python -m src.replay 2026-02-09             # one day
 python -m src.replay                        # all 88 days, one JSON object per day
+python -m src.replay --include-supported    # also use 53 questions with new evidence
 python -m src.replay --include-review       # include questions flagged for review
 python -m src.catalogue 2026-02-09          # inspect all original proposals for a day
 ```
 
-The default replay includes the **234 questions both reviewers passed**. The expanded version adds 71 flagged questions. Both omit one defective question. The archived catalogue retains all 306, including 108 binary, 157 ordered and 41 categorical questions.
+The default replay includes the **234 questions both reviewers passed**. Every replay omits a Colombian Senate question that named a member party as a standalone ballot list. The archive retains all 306, including 108 binary, 157 ordered and 41 categorical questions.
 
 | At the end of March 28 UTC | Questions | Resolved | Void | Open for forecasts | Awaiting ruling |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Both reviewers passed | 234 | 178 | 8 | 26 | 22 |
+| Plus supplemental evidence | 287 | 212 | 8 | 38 | 29 |
 | Including flagged questions | 305 | 225 | 8 | 39 | 33 |
+
+The optional [supplement](data/2026Q1/supplement.jsonl) addresses 53 of 71 flags. For 44 financial questions, earlier ALFRED vintages contain at least two common observations of the exact series. For nine events, contemporary reporting documents the named entrants or ongoing activity. The additional research took place after adjudication. It establishes that a premise had dated support. It cannot establish why a writer chose a particular threshold or short list. The original blind verdicts remain unchanged.
 
 **Run the replay on a trusted host.** Give the forecaster only the current view and its history so far. Restrict research tools to that day at 23:59:59 UTC. The repository, later views, unrestricted links and the Python process itself can reveal future events. The reader provides no isolation.
 
@@ -57,13 +89,13 @@ Supply probabilities in the listed outcome order. Omit `given` for a marginal fo
 
 The full research key extends past March 28. It records **293 outcomes and 13 voids**. Ten voids lack the required historical S&P 500 data vintage. The other three involve incomplete election counts in Bangladesh and Colombia. The replay withholds later observations and retrospective explanations. The key documents evidence gaps, including historical charts with no preserved copy from the required date. These reconstructions need independent verification before use for scoring.
 
-## Blind review
+### Blind review
 
 The [review was frozen before adjudication](https://github.com/futarchy-fi/combo-futuresim/commit/ba22e283cefb01541718f01131ab4a8a2bb6b1ce). Two independent reviewers read the questions in creation order, with access to the dated excerpts behind each question. One checked whether the premises and answer choices had contemporary support. The other checked whether the outcome was still uncertain and the rule could settle it. Neither received an answer key, live search or future batches in advance. An earlier source-coverage check had fetched FRED and Wikimedia observations. They were outside the review packets. Both reviewers used modern models, so remembered facts remain a risk.
 
 The [review file](data/2026Q1/audit.jsonl) preserves both reasons and the more conservative verdict for each question. Each row binds the entire original question, including the evidence references, to a SHA-256 digest. A pass means both reviewers accepted it. Review flags a gap in the evidence or terms. Exclude identifies a defect severe enough to remove the question from play. A weak source alone does not establish hindsight. The original questions stay intact.
 
-## How the questions were made
+### How the curated questions were made
 
 1. Search Epochal Time Portal at each day’s UTC cutoff. The [five daily searches](src/daily_sources.py) cover calendars, news, financial markets, Metaculus and Polymarket. Two more cover science and public affairs. Additional dated searches check events such as elections, company announcements and release schedules. Discard undated and future records. Use only titles from forecasting sites because page bodies can contain later prices or resolutions.
 2. Build two sets of candidates. The 191 event questions start from a curated calendar or dated announcement. The 115 daily questions come from matching that day’s leads to financial indicators or public attention. The daily routine avoids reusing a lead or overlapping measurement windows for the same indicator. It measures readership using English Wikipedia page views.

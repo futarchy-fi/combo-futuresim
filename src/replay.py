@@ -26,12 +26,18 @@ def _date(value):
 class Replay:
     """One forecaster, daily UTC decisions and append-only revisions."""
 
-    def __init__(self, directory: Path = CATALOGUE.parent, *, include_review=False):
+    def __init__(self, directory: Path = CATALOGUE.parent, *, include_review=False, include_supported=False):
         self._questions = {}
         self._results = {}
         self._news = {}
         self._history = []
         self._day = START
+        supplements = {}
+        if include_supported:
+            for row in _rows(directory / "supplement.jsonl"):
+                if row["id"] in supplements:
+                    raise ValueError("Duplicate supplement")
+                supplements[row["id"]] = row
         files = (_rows(directory / f"{name}.jsonl") for name in ("questions", "audit", "resolutions"))
         seen = set()
         for q, audit, result in zip(*files, strict=True):
@@ -65,13 +71,24 @@ class Replay:
             verdict = audit["verdict"]
             if verdict not in ("pass", "review", "exclude"):
                 raise ValueError("Unknown review status")
-            if verdict == "exclude" or (verdict == "review" and not include_review):
+            extra = supplements.pop(key, None)
+            if extra is not None:
+                if (verdict != "review" or audit["premises"]["verdict"] != "review"
+                        or audit["uncertainty"]["verdict"] != "pass"
+                        or extra["question_sha256"] != audit["question_sha256"]
+                        or not extra["sources"] or not extra["reason"]
+                        or any(_date(s["available_on"]) > created or not s["url"] or not s["input_sha256"]
+                               for s in extra["sources"])):
+                    raise ValueError("Invalid supplemental evidence")
+            if verdict == "exclude" or (verdict == "review" and not include_review and extra is None):
                 continue
             self._questions[key] = {field: q[field] for field in FIELDS}
             if result.get("retrospective_only"):
                 # Archive availability today was unknowable on the historical deadline.
                 result["evidence"] = "No verifiable settlement for this window."
             self._results[key] = result
+        if supplements:
+            raise ValueError("Supplement for unknown question")
         if not seen:
             raise ValueError("Empty replay")
         for item in _rows(directory / "news.jsonl"):
@@ -137,11 +154,13 @@ class Replay:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("day", nargs="?", type=date.fromisoformat, help="Omit for the full JSONL stream")
-    parser.add_argument("--include-review", action="store_true")
+    options = parser.add_mutually_exclusive_group()
+    options.add_argument("--include-review", action="store_true")
+    options.add_argument("--include-supported", action="store_true", help="Add only flags with supplemental evidence")
     args = parser.parse_args()
     if args.day and not START <= args.day <= END:
         parser.error(f"Choose a day from {START} through {END}")
-    replay = Replay(include_review=args.include_review)
+    replay = Replay(include_review=args.include_review, include_supported=args.include_supported)
     frame = replay.view()
     while True:
         if args.day is None or replay.day == args.day:
