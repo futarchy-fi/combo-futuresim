@@ -1,5 +1,6 @@
 """Dated model evidence for historical question writers. Run python -m src.models [YYYY-MM-DD]."""
 import argparse
+import calendar
 import csv
 from collections import defaultdict
 from datetime import date
@@ -14,6 +15,15 @@ class Model(NamedTuple):
     snapshot: str | None  # A fixed version that already existed on this date.
     source: str
     note: str = ""
+
+    def cutoff_bound(self):
+        """Use the end of a reported month or year, preserving the original label."""
+        if not self.cutoff or len(self.cutoff) == 10:
+            return self.cutoff
+        if len(self.cutoff) == 4:
+            return self.cutoff + "-12-31"
+        year, month = map(int, self.cutoff.split("-"))
+        return date(year, month, calendar.monthrange(year, month)[1]).isoformat()
 
     def predates(self, day: str) -> bool:
         # Even post-training must predate the replay. Historical corpus dates alone
@@ -38,6 +48,9 @@ BY_NAME = {m.name: m for m in MODELS}
 def results(name):
     with (DATA / f"{name}.csv").open(encoding="utf-8", newline="") as fp:
         yield from csv.DictReader(fp)
+
+
+CHECKS = {r["Model"]: r for r in results("checks")}
 
 
 def writing_counts(rows):
@@ -96,6 +109,25 @@ def frontier(day):
             yield row
 
 
+def pareto(day, benchmark, *, by_version=False, include_unavailable=False):
+    """Compare runnable versions by default. Keep ties and never infer a missing cutoff."""
+    points = []
+    for score, name, evidence in ranked(day, benchmark):
+        if not include_unavailable and CHECKS[name]["Access"] != "verified":
+            continue
+        model = BY_NAME[name]
+        when = model.snapshot if by_version else model.cutoff_bound()
+        if when:
+            points.append((when, -score, name, evidence))
+    best = float("-inf")
+    last = None
+    for when, negative, name, evidence in sorted(points):
+        if -negative > best or (when, negative) == last:
+            best = -negative
+            last = when, negative
+            yield when, best, name, evidence
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("day", nargs="?", type=date.fromisoformat)
@@ -103,16 +135,32 @@ def main():
     group.add_argument("--rank", choices=("eci", "forecastbench", "writing"),
                        help="compare fixed versions released before the specified day")
     group.add_argument("--frontier", action="store_true", help="general capability records by release")
+    group.add_argument("--pareto", choices=("eci", "forecastbench", "writing"),
+                       help="best score by cutoff among eligible versions verified to run")
+    parser.add_argument("--by-version", action="store_true", help="use fixed version dates for --pareto")
+    parser.add_argument("--include-unavailable", action="store_true",
+                        help="include retired and unverified versions in --pareto")
     args = parser.parse_args()
     day = args.day.isoformat() if args.day else None
-    if args.rank:
+    if (args.by_version or args.include_unavailable) and not args.pareto:
+        parser.error("--by-version and --include-unavailable require --pareto")
+    fields = ("Access", "Checked", "Test scope", "Published result")
+    benchmark = args.pareto or args.rank
+    if benchmark:
         if not day:
-            parser.error("--rank requires a replay date")
-        print("model", "cutoff", "fixed_by", args.rank, "evidence", sep="\t")
-        for score, name, evidence in sorted(ranked(day, args.rank), reverse=True):
+            parser.error("--rank and --pareto require a replay date")
+        if args.pareto:
+            points = pareto(day, benchmark, by_version=args.by_version,
+                            include_unavailable=args.include_unavailable)
+            rows = ((s, m, e) for _, s, m, e in points)
+        else:
+            rows = sorted(ranked(day, benchmark), reverse=True)
+        print("model", "cutoff", "fixed_by", benchmark, "evidence", *fields, sep="\t")
+        for score, name, evidence in rows:
             model = BY_NAME[name]
-            value = f"{score:.1%}" if args.rank == "writing" else str(score)
-            print(name, model.cutoff or "-", model.snapshot, value, evidence, sep="\t")
+            value = f"{score:.1%}" if benchmark == "writing" else str(score)
+            print(name, model.cutoff or "-", model.snapshot, value, evidence,
+                  *(CHECKS[name][k] or "-" for k in fields), sep="\t")
         return
     if args.frontier:
         print("released\tmodel\tECI\tfixed_version")
@@ -126,10 +174,12 @@ def main():
     for column in columns:
         for score, name, _ in ranked(day or date.max.isoformat(), column):
             scores[name, column].append(f"{score:.1%}" if column == "writing" else str(score))
-    print("model", "cutoff", "basis", "snapshot", "predates_day", *columns, "source", "note", sep="\t")
+    print("model", "cutoff", "basis", "snapshot", "predates_day", *columns, *fields,
+          "test_source", "source", "note", sep="\t")
     for m in MODELS:
         print(m.name, m.cutoff or "-", m.basis, m.snapshot or "-",
               m.predates(day) if day else "-", *(", ".join(scores[m.name, k]) or "-" for k in columns),
+              *(CHECKS[m.name][k] or "-" for k in fields), CHECKS[m.name]["Source"] or "-",
               m.source, m.note, sep="\t")
 
 

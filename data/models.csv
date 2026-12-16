@@ -1,5 +1,7 @@
 Model,Cutoff,Meaning,Fixed version by,Source,Notes
 TimeCapsuleLLM London v2 1.2B,1875,corpus,,https://huggingface.co/haykgrigorian/TimeCapsuleLLM-London-1800-1875-v2-1.2B,London texts from 1800 to 1875.
+Mr. Chatterbox original 340M,1899,corpus,,https://huggingface.co/tventurella/mr_chatterbox_model,British texts from 1837 to 1899.
+GPT-1900 D34 SFT period,1900,target,,https://huggingface.co/mhla/gpt1900-d34-sft-period,Historical base with period-style instruction tuning. History-Event reports GPT-1900 SFT without specifying the checkpoint.
 TypewriterLM 7.24B,1913,target,,https://arxiv.org/abs/2606.02991,The authors evaluated recall of later events. Treat as an experimental reconstruction.
 talkie-1930-13b-base,1930-12-31,target,,https://talkie-lm.com/,The authors report knowledge of WWII and the United Nations in the 13B model.
 talkie-1930-13b-it,1930-12-31,target,,https://talkie-lm.com/,Also used Claude Sonnet 4.6 feedback and synthetic chats with Opus 4.6.
@@ -10,27 +12,32 @@ gpt-4-0613,,released by,2023-06-13,https://developers.openai.com/api/docs/deprec
 Llama 2 70B Chat,2023-07,tuning,2023-07-31,https://github.com/meta-llama/llama/blob/main/MODEL_CARD.md,Pretraining ended in September 2022. Tuning extended into July 2023.
 Mistral-7B-Instruct-v0.1,,release,2023-09-27,https://mistral.ai/news/announcing-mistral-7b/,
 BAAI/bge-small-en-v1.5@5c38ec7c405ec4b44b94cc5a9bb96e735b38267a,,released by,2024-02-22,https://huggingface.co/BAAI/bge-small-en-v1.5/tree/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a,Frozen embedding model for ranking dated question candidates.
-claude-3-opus-20240229,,released by,2024-03-04,https://platform.claude.com/docs/en/about-claude/model-deprecations,"Historical version, now retired."
+claude-3-opus-20240229,2023-08,training,2024-03-04,https://docs.anthropic.com/en/docs/about-claude/models/overview,"Provider table archived September 28, 2025."
 gpt-4-turbo-2024-04-09,2023-12-01,knowledge,2024-04-09,https://developers.openai.com/api/docs/models/gpt-4-turbo,
 gpt-4o-2024-05-13,2023-10-01,knowledge,2024-05-13,https://developers.openai.com/api/docs/models/gpt-4o,
-claude-3-5-sonnet-20240620,,released by,2024-06-20,https://platform.claude.com/docs/en/about-claude/model-deprecations,"Historical version, now retired."
+claude-3-5-sonnet-20240620,2024-04,training,2024-06-20,https://docs.anthropic.com/en/docs/about-claude/models/overview,"Provider table archived September 28, 2025."
+gpt-4o-mini-2024-07-18,2023-10-01,knowledge,2024-07-18,https://developers.openai.com/api/docs/models/gpt-4o-mini,
 Llama 3.1 70B Instruct,2023-12,pretraining,2024-07-23,https://github.com/meta-llama/llama-models/blob/main/models/llama3_1/MODEL_CARD.md,
 gemini-2.0-flash,2024-08,knowledge,,https://ai.google.dev/gemini-api/docs/models/gemini-2.0-flash,Unpinned endpoint.
 gpt-4o-2024-08-06,2023-10-01,knowledge,2024-08-06,https://developers.openai.com/api/docs/models/gpt-4o,
 o1-mini-2024-09-12,2023-10-01,knowledge,2024-09-12,https://developers.openai.com/api/docs/models/o1-mini,
-claude-3-5-sonnet-20241022,,released by,2024-10-22,https://platform.claude.com/docs/en/about-claude/model-deprecations,"Historical version, now retired."
+claude-3-5-sonnet-20241022,2024-04,training,2024-10-22,https://docs.anthropic.com/en/docs/about-claude/models/overview,"Provider table archived September 28, 2025."
+claude-3-5-haiku-20241022,2024-07,training,2024-11-04,https://docs.anthropic.com/en/docs/about-claude/models/overview,"Provider table archived September 28, 2025."
 gpt-4o-2024-11-20,2023-10-01,knowledge,2024-11-20,https://developers.openai.com/api/docs/models/gpt-4o,
 o1-2024-12-17,2023-10-01,knowledge,2024-12-17,https://developers.openai.com/api/docs/models/o1,
 gemini-2.5-flash,2025-01,knowledge,,https://ai.google.dev/gemini-api/docs/models/gemini-2.5-flash,Unpinned endpoint.
 gemini-2.5-pro,2025-01,knowledge,,https://ai.google.dev/gemini-api/docs/models/gemini-2.5-pro,Unpinned endpoint.
-claude-3-7-sonnet-20250219,,released by,2025-02-24,https://platform.claude.com/docs/en/about-claude/model-deprecations,"Historical version, now retired."
+o3-mini-2025-01-31,2023-10-01,knowledge,2025-01-31,https://developers.openai.com/api/docs/models/o3-mini,
+claude-3-7-sonnet-20250219,2024-11,training,2025-02-24,https://docs.anthropic.com/en/docs/about-claude/models/overview,"Provider table archived September 28, 2025."
 gpt-4.5-preview-2025-02-27,2023-10-01,knowledge,2025-02-27,https://developers.openai.com/api/docs/models/gpt-4.5-preview,
 gpt-4.1-2025-04-14,2024-06-01,knowledge,2025-04-14,https://developers.openai.com/api/docs/models/gpt-4.1,
 gpt-4.1-mini-2025-04-14,2024-06-01,knowledge,2025-04-14,https://developers.openai.com/api/docs/models/gpt-4.1-mini,
 o3-2025-04-16,2024-06-01,knowledge,2025-04-16,https://developers.openai.com/api/docs/models/o3,
 o4-mini-2025-04-16,2024-06-01,knowledge,2025-04-16,https://developers.openai.com/api/docs/models/o4-mini,
+claude-opus-4-20250514,2025-03,training,2025-05-22,https://docs.anthropic.com/en/docs/about-claude/models/overview,"Provider table archived September 28, 2025."
 claude-sonnet-4-20250514,2025-03,training,2025-05-22,https://docs.anthropic.com/en/docs/about-claude/models/overview,"Provider table archived September 28, 2025."
 o3-pro-2025-06-10,2024-06-01,knowledge,2025-06-10,https://developers.openai.com/api/docs/models/o3-pro,
+claude-opus-4-1-20250805,2025-03,training,2025-08-05,https://docs.anthropic.com/en/docs/about-claude/models/overview,"Provider table archived September 28, 2025."
 gpt-5-2025-08-07,2024-09-30,knowledge,2025-08-07,https://developers.openai.com/api/docs/models/gpt-5,
 gpt-5-mini-2025-08-07,2024-05-31,knowledge,2025-08-07,https://developers.openai.com/api/docs/models/gpt-5-mini,
 Qwen3-4B-Instruct-2507-Q4_K_M,,released by,2025-08-20,https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/blob/a06e946bb6b655725eafa393f4a9745d460374c9/Qwen3-4B-Instruct-2507-Q4_K_M.gguf,SHA-256 3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597

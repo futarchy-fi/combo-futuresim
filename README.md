@@ -2,7 +2,9 @@
 
 Two catalogues cover the same 88-day [FutureSim window](https://github.com/OpenForecaster/futuresim/blob/908322f/configs/minimalHarness/aljazeera2026Q1_codex_gpt55_lancedb_search.yaml), December 31, 2025 through March 28, 2026.
 
-[Model cutoffs](data/models.csv) · [General capability](data/eci.csv) · [Forecasting](data/forecastbench.csv) · [Question writing](data/writing.csv) · [How to compare models](#comparing-models)
+[Model cutoffs](data/models.csv) · [Access and cutoff tests](data/checks.csv) · [General capability](data/eci.csv) · [Forecasting](data/forecastbench.csv) · [Question writing](data/writing.csv) · [How to compare models](#comparing-models)
+
+[![Pareto frontier of general ability by reported cutoff for the December 31 replay](data/charts/cutoff.png)](#comparing-models)
 
 | Questions | Who chose the events and terms? | Available now |
 | --- | --- | --- |
@@ -110,39 +112,86 @@ All 306 selections reproduced from the archived packets using normalized first-t
 
 ## Comparing models
 
+**The green line tracks versions we could run on December 16, 2026.** Read it from left to right for the highest score available by a given cutoff. Of 34 scored versions with reported cutoffs that predate the December 31, 2025 replay, 12 returned the requested model ID. Five set records. Red crosses show unavailable versions, including retired models. Diamonds show versions we could not verify. Some points overlap.
+
+| Usable record holder | Reported cutoff | Fixed version by | Epoch index | Independent cutoff evidence |
+| --- | --- | --- | ---: | --- |
+| Claude 3 Opus | Aug 2023 | Mar 4, 2024 | 125.69 | Recall dropped in Aug 2023 |
+| GPT-4o (Nov) | Oct 1, 2023 | Nov 20, 2024 | 128.78 | Family only, before Jan 2024 |
+| GPT-OSS 120B | Jun 1, 2024 | Aug 26, 2025 | 140.27 | Recall dropped in Aug 2023 |
+| GPT-5.1 | Sep 30, 2024 | Nov 13, 2025 | 150.92 | No matching test found |
+| GPT-5.2 Pro | Aug 31, 2025 | Dec 11, 2025 | 157.28 | No matching test found |
+
+**Why is o1 above the line?** It scored 141.24 with the same reported cutoff as GPT-4o. The OpenAI catalogue still returned its metadata, but inference returned 404. Azure returned 410 for both the dated version and the alias. We also tried GPT-5 and GPT-5 mini on Azure. Both answered, but the gateway returned only the family name. Those two trials stay separate. Access is specific to the routes we checked and can change.
+
+For a historical replay, check the [frontier by version date](data/charts/version.png) too. For example, o1 reports an October 2023 cutoff, but its fixed version arrived in December 2024. Provider cutoffs can refer to knowledge, pretraining or training. We plot month-only dates at month end and skip unknown cutoffs. Scores use point estimates and can change with benchmark coverage.
+
+### Does the cutoff hold up?
+
+The [evidence table](data/checks.csv) covers all 63 entries. Fourteen have a test of the named version, 17 have only related or unpinned results and 32 have no match in the sources below. The table preserves the tested identifier and source. A decline in recall cannot establish the last date in the training data. Keep the fixed-version check even when a study finds a much earlier decline.
+
+- [LLMLagBench](https://arxiv.org/abs/2511.12116) measures the faithfulness of answers about dated events. We took the last change point and the mean scores either side of it from the [published series](https://huggingface.co/spaces/pelcra/llmlagbench/blob/8405193efb7b837ab2009037add3d156cacd03b8/data/leaderboard_graph_data.json). GPT-OSS 120B scored only 0.72 out of 2 even before its drop. Weak recall offers little reassurance about leakage.
+- [History-Event, table 3](https://arxiv.org/html/2606.02991#S5.T3) reports recall before and after each historical target. The early panel uses the relaxed criterion. Talkie IT recalled 53.3% before its boundary and 0.9% afterward. TimeCapsule scored 0.5% and 0.0%. Topic sets differ by era. These later reconstructions have downloadable weights and no comparable Epoch score. The chart breaks the time axis between 1930 and 2023.
+- [Knowledge Cutoff Benchmark](https://github.com/apoorvumang/knowledge-cutoff/tree/958bd21df1a2346471453972232f930ff0791af4/docs) reports a monthly threshold for direct recall. [CutoffDateTesting](https://github.com/boasbakker/CutoffDateTesting/tree/64e46480c41c636263c7044984824173427d02d0/results) records answers about deaths. We counted positive flags in its published September–December 2025 rows, keeping missing rows in the denominator. Neither alias results nor individual correct guesses certify a version.
+- [Dated Data](https://github.com/nexync/dated_data) tests GPT-J on Wikipedia revisions. [Knowledge Cutoff Bench](https://github.com/Jivraj-18/knowledge-cutoff-bench/tree/1bf687730128342d4733afdfedb574b2116f71f5) tests recent programming interfaces. Both results apply only to the subject tested.
+
+A verified endpoint returned the requested identifier and a completion. This cannot authenticate hosted weights. A weights check read the start of a model file, not the entire checkpoint. An alias can change underneath a request. For example, Google returned Gemini 3.5 Flash Lite when asked for Gemini 2.5 Flash. We discarded that response.
+
+<details>
+<summary>Forecast accuracy by reported cutoff</summary>
+
+![ForecastBench by reported cutoff](data/charts/forecast.png)
+
+</details>
+
 ```sh
+python -m src.models 2025-12-31 --pareto eci
+python -m src.models 2025-12-31 --pareto eci --include-unavailable
+python -m src.models 2025-12-31 --pareto eci --by-version
+python -m src.models 2025-12-31 --pareto forecastbench
+python -m src.models 2025-12-31 --pareto writing
 python -m src.models 2025-12-31 --frontier
 python -m src.models 2025-12-31 --rank eci
 python -m src.models 2025-12-31 --rank forecastbench
 python -m src.models 2025-12-31 --rank writing
 ```
 
-The date filters **model versions**. Scores are retrospective, measured with information available in December 2026. Keep them out of historical prompts and selection inside a replay. The frontier lists successive records in general capability by release date across the entire source table. It includes retired models and previews. Ranked results require a matching catalogue entry and a fixed version strictly before the requested day. A missing result stays unranked. Availability through an API is a separate check.
+The date filters **model versions**. Scores are retrospective, measured with information available in December 2026. Keep them out of historical prompts and selection inside a replay. The older `--frontier` command lists successive general capability records by release date across the entire source table, including retired models and previews. Both `--rank` and `--pareto` require a matching catalogue entry and a fixed version strictly before the requested day. A missing result stays unranked. By default, `--pareto` also requires verified access. Use `--include-unavailable` to recover the historical frontier. The full ranking retains access and test status.
 
 | Question | Source and units | Reading the results |
 | --- | --- | --- |
 | How broadly capable was the model? | [Epoch Capabilities Index](https://epoch.ai/eci), 271 models | Higher is better. Index points have no percentage interpretation. The estimate can combine different settings and configurations. The table includes the supplied credible bounds and the number of contributing benchmarks. |
 | How well did it assign probabilities? | [ForecastBench](https://forecastbench.org/leaderboards/), 98 configurations | Overall difficulty-adjusted Brier Index. 50 represents an uninformed forecast, 100 a perfect one. We retain configuration names, prediction counts and 95% intervals. Models can face different questions and use different tools. |
-| Can it write usable questions? | [Matched writing trial](data/writing.csv), four versions | Share of offered topics where both reviewers accepted a draft. This measures review yield given the same headlines. A skip remains in the denominator. |
+| Can it write usable questions? | [Matched writing trial](data/writing.csv), 12 versions | Share of offered topics where both reviewers accepted a draft. This measures review yield given the same headlines. A skip remains in the denominator. |
 
 ### Question writing trial
 
-Each writer had 33 opportunities. Each reviewer ranked GPT-5.2 Pro first by the number of drafts approved.
+[![Question writing by cutoff](data/charts/writing.png)](data/writing.csv)
+
+Both reviewers approved 29 of GPT-5.2 Pro’s 33 opportunities and 27 of GPT-5.1’s. The two-topic gap is small relative to the sample and differences in how the drafts were reviewed.
 
 | Writer | Drafted | Opus approved | GPT-5.2 approved | Both approved |
 | --- | ---: | ---: | ---: | ---: |
 | GPT-5.2 Pro | 31 | 31 | 29 | **29/33** |
+| GPT-5.1 | 33 | 33 | 27 | **27/33** |
 | GPT-5.2 | 29 | 29 | 24 | **24/33** |
-| Claude Opus 4.5 | 21 | 21 | 12 | **12/33** |
-| GPT-OSS 120B | 33 | 20 | 3 | **2/33** |
+| Claude Opus 4.5 | 21 | 21 | 12 | 12/33 |
+| Claude Haiku 4.5 | 18 | 15 | 8 | 8/33 |
+| GPT-4.1 | 16 | 13 | 7 | 7/33 |
+| GPT-4o (Nov) | 21 | 16 | 8 | 7/33 |
+| Claude 3 Opus | 14 | 11 | 4 | 4/33 |
+| GPT-4.1 mini | 19 | 11 | 4 | 3/33 |
+| GPT-OSS 120B | 33 | 20 | 3 | 2/33 |
+| GPT-4o (Aug) | 17 | 14 | 2 | 2/33 |
+| GPT-4o mini | 19 | 10 | 1 | 1/33 |
 
-On 21 topics both GPT-5.2 versions passed both reviews. Pro alone passed on eight, GPT-5.2 alone on three, and neither on one. Opus approved every draft from the top three writers. GPT-5.2 flagged 16 of those drafts for ambiguous resolution rules, including which oil futures contract to use when the delivery month changes. The gap between writers depends on how strictly a reviewer interprets those rules.
+Two [family-only responses via Azure](data/writing-routed.csv) scored 23/33 for GPT-5 mini and 17/33 for GPT-5. The file records the requested version and the identifier returned. These results stay out of the version ranking.
 
-All four writers received the same original [writer messages](src/historical.py) on 14 dates, three topics per day. We reused the frozen GPT-OSS 120B drafts at medium reasoning effort. GPT-5.2 and GPT-5.2 Pro used high reasoning with up to 22,000 output tokens. Claude Opus 4.5 used extended thinking with a 9,500-token thinking budget. Two initial GPT-5.2 family probes exhausted a smaller limit at extra-high effort and produced no drafts. They are outside the comparison. This compares configurations, with unequal compute budgets.
+Every writer received the same [messages](src/historical.py) on 11 dates, three topics per day. We reused the frozen GPT-OSS 120B drafts at medium reasoning effort. GPT-5.1, GPT-5.2 and GPT-5.2 Pro used high reasoning with a 22,000-token output limit. Claude Opus 4.5 and Haiku 4.5 used extended thinking with a 9,500-token thinking budget. GPT-4o and GPT-4.1 variants used temperature zero and a 4,096-token limit. Claude 3 Opus used the same limit with default sampling. Two early GPT-5.2 family probes exhausted a smaller limit at extra-high effort and produced no drafts. They are outside the comparison.
 
-The comparison uses **33 topics**. We took every 21st day starting January 3, then added every 15th day from January 4 through March 20 because the first five dates were all Saturdays. The nine topics on January 7, January 20 and February 27 were selected for known baseline defects and stay in the file as separate diagnostics. Dates and checks were chosen during exploration. These results are provisional.
+The comparison uses **33 topics**. We took every 21st day starting January 3, then added every 15th day from January 4 through March 20 because the first five dates were all Saturdays. Only the original four writers have nine additional diagnostic topics from January 7, January 20 and February 27, selected for known baseline defects. They contribute nothing to the rankings. Dates and checks were chosen during exploration. These results are provisional.
 
-GPT-5.2 and Opus 4.5 each saw the same dated evidence and all drafts from that day in separately shuffled order, without writer names, future evidence or outcomes. Both evaluated each draft independently. A review lists the checks that failed, or `pass` when all three passed.
+GPT-5.2 and Opus 4.5 each saw the same dated evidence and that day’s drafts within each batch in separately shuffled order, without writer names, future evidence or outcomes. The four verified batches contained four, four, three and one writers respectively. GPT-5.1 was reviewed alone. Batch composition and compute budgets can affect scores. Both judges evaluated each draft independently. A review lists the checks that failed, or `pass` when all three passed.
 
 - **Grounded** means the available evidence supports the present premise. A chosen threshold needs no forecast of its own.
 - **Open** means the outcome is genuinely uncertain on that day. Impossible dates, known answers and routine publication formalities fail.
