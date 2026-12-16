@@ -1,5 +1,7 @@
 """Dated model evidence for historical question writers. Run python -m src.models [YYYY-MM-DD]."""
+import argparse
 import csv
+from collections import defaultdict
 from datetime import date
 from pathlib import Path
 from typing import NamedTuple
@@ -22,7 +24,8 @@ class Model(NamedTuple):
         return self.cutoff is None or day[:len(self.cutoff)] > self.cutoff
 
 
-with (Path(__file__).resolve().parents[1] / "data" / "models.csv").open(encoding="utf-8", newline="") as fp:
+DATA = Path(__file__).resolve().parents[1] / "data"
+with (DATA / "models.csv").open(encoding="utf-8", newline="") as fp:
     rows = csv.reader(fp)
     if next(rows) != ["Model", "Cutoff", "Meaning", "Fixed version by", "Source", "Notes"]:
         raise ValueError("Unexpected model catalogue header")
@@ -31,10 +34,104 @@ with (Path(__file__).resolve().parents[1] / "data" / "models.csv").open(encoding
 
 BY_NAME = {m.name: m for m in MODELS}
 
-if __name__ == "__main__":
-    import sys
-    day = date.fromisoformat(sys.argv[1]).isoformat() if len(sys.argv) > 1 else None
-    print("model\tcutoff\tbasis\tsnapshot\tpredates_day\tsource\tnote")
+
+def results(name):
+    with (DATA / f"{name}.csv").open(encoding="utf-8", newline="") as fp:
+        yield from csv.DictReader(fp)
+
+
+def writing_counts(rows):
+    """One opportunity per topic. Preserve abstentions and reviewer disagreements."""
+    counts = defaultdict(lambda: [0, 0, 0, 0])  # offered, drafted, both passed, split
+    offered = defaultdict(set)
+    prompts = {}
+    for row in rows:
+        writer = row["Writer"]
+        key = row["Day"], row["Topic"]
+        if (key in offered[writer] or not BY_NAME[writer].predates(row["Day"]) or not row["Input SHA256"]
+                or prompts.setdefault(key, row["Input SHA256"]) != row["Input SHA256"]):
+            raise ValueError("Duplicate, ineligible or unmatched writing trial")
+        offered[writer].add(key)
+        pair = row["Opus"], row["GPT"]
+        counts[writer][0] += 1
+        if pair == ("skip", "skip"):
+            continue
+        if any(not v or (v != "pass" and not set(v.split()) <= {"grounded", "open", "clear"})
+               for v in pair):
+            raise ValueError("Incomplete writing review")
+        counts[writer][1] += 1
+        counts[writer][2] += pair == ("pass", "pass")
+        counts[writer][3] += pair.count("pass") == 1
+    if any(keys != prompts.keys() for keys in offered.values()):
+        raise ValueError("Different opportunities across writers")
+    return dict(counts)
+
+
+def ranked(day, benchmark):
+    """Retrospective comparison only. Score tables never enter generation."""
+    day = date.fromisoformat(day).isoformat()
+    if benchmark == "writing":
+        # The diagnostic dates were selected because of known failures in the baseline.
+        sample = (r for r in results("writing") if r["Sample"] == "calendar")
+        for name, (n, tried, passed, split) in writing_counts(sample).items():
+            if BY_NAME[name].predates(day):
+                yield passed / n, name, f"{passed}/{n} passed both, {tried} drafted, {split} split"
+        return
+    score, unit, label = {"eci": ("ECI", "Benchmarks", "Model"),
+                          "forecastbench": ("Brier index", "Predictions", "Forecaster")}[benchmark]
+    for row in results(benchmark):
+        name = row["Catalogue ID"]
+        if name and BY_NAME[name].predates(day) and row["Released"] < day:
+            interval = f" [{row['Low']}, {row['High']}]" if row["Low"] else ""
+            yield float(row[score]), name, f"{row[label]}{interval} ({row[unit]} {unit.lower()})"
+
+
+def frontier(day):
+    """First release to set each new high, including models without a fixed API version."""
+    day = date.fromisoformat(day).isoformat()
+    best = float("-inf")
+    for row in sorted(results("eci"), key=lambda r: (r["Released"], -float(r["ECI"]))):
+        if row["Released"] < day and float(row["ECI"]) > best:
+            best = float(row["ECI"])
+            yield row
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("day", nargs="?", type=date.fromisoformat)
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--rank", choices=("eci", "forecastbench", "writing"),
+                       help="compare fixed versions released before the specified day")
+    group.add_argument("--frontier", action="store_true", help="general capability records by release")
+    args = parser.parse_args()
+    day = args.day.isoformat() if args.day else None
+    if args.rank:
+        if not day:
+            parser.error("--rank requires a replay date")
+        print("model", "cutoff", "fixed_by", args.rank, "evidence", sep="\t")
+        for score, name, evidence in sorted(ranked(day, args.rank), reverse=True):
+            model = BY_NAME[name]
+            value = f"{score:.1%}" if args.rank == "writing" else str(score)
+            print(name, model.cutoff or "-", model.snapshot, value, evidence, sep="\t")
+        return
+    if args.frontier:
+        print("released\tmodel\tECI\tfixed_version")
+        for row in frontier(day or date.max.isoformat()):
+            model = BY_NAME.get(row["Catalogue ID"])
+            print(row["Released"], row["Model"], row["ECI"],
+                  model.name if model and model.predates(day or date.max.isoformat()) else "-", sep="\t")
+        return
+    columns = ("eci", "forecastbench", "writing")
+    scores = defaultdict(list)
+    for column in columns:
+        for score, name, _ in ranked(day or date.max.isoformat(), column):
+            scores[name, column].append(f"{score:.1%}" if column == "writing" else str(score))
+    print("model", "cutoff", "basis", "snapshot", "predates_day", *columns, "source", "note", sep="\t")
     for m in MODELS:
         print(m.name, m.cutoff or "-", m.basis, m.snapshot or "-",
-              m.predates(day) if day else "-", m.source, m.note, sep="\t")
+              m.predates(day) if day else "-", *(", ".join(scores[m.name, k]) or "-" for k in columns),
+              m.source, m.note, sep="\t")
+
+
+if __name__ == "__main__":
+    main()

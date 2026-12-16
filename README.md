@@ -2,6 +2,8 @@
 
 Two catalogues cover the same 88-day [FutureSim window](https://github.com/OpenForecaster/futuresim/blob/908322f/configs/minimalHarness/aljazeera2026Q1_codex_gpt55_lancedb_search.yaml), December 31, 2025 through March 28, 2026.
 
+[Model cutoffs](data/models.csv) · [General capability](data/eci.csv) · [Forecasting](data/forecastbench.csv) · [Question writing](data/writing.csv) · [How to compare models](#comparing-models)
+
 | Questions | Who chose the events and terms? | Available now |
 | --- | --- | --- |
 | [Historical agents](data/2026Q1/historical/browse.csv) | A 2025 model working forward one day at a time | 161 first-review proposals, 28 screened for forecasting, no rulings yet |
@@ -105,6 +107,52 @@ The [review file](data/2026Q1/audit.jsonl) preserves both reasons and the more c
 **Limits of the reconstruction.** The calendar, searches, templates and thresholds were designed retrospectively. A dated index can contain later edits. Freezing the selector and checking timestamps reduce leakage risk but cannot eliminate hindsight in the candidate pool. The public files support day-by-day forecasting. Reproducing the selection itself requires the original private inputs.
 
 All 306 selections reproduced from the archived packets using normalized first-token embeddings with a 128-token limit. Of the 115 daily questions, 74 use archived FRED data, 31 use Wikimedia page views and 10 were void. Wikimedia supplies historical counts without a revision history.
+
+## Comparing models
+
+```sh
+python -m src.models 2025-12-31 --frontier
+python -m src.models 2025-12-31 --rank eci
+python -m src.models 2025-12-31 --rank forecastbench
+python -m src.models 2025-12-31 --rank writing
+```
+
+The date filters **model versions**. Scores are retrospective, measured with information available in December 2026. Keep them out of historical prompts and selection inside a replay. The frontier lists successive records in general capability by release date across the entire source table. It includes retired models and previews. Ranked results require a matching catalogue entry and a fixed version strictly before the requested day. A missing result stays unranked. Availability through an API is a separate check.
+
+| Question | Source and units | Reading the results |
+| --- | --- | --- |
+| How broadly capable was the model? | [Epoch Capabilities Index](https://epoch.ai/eci), 271 models | Higher is better. Index points have no percentage interpretation. The estimate can combine different settings and configurations. The table includes the supplied credible bounds and the number of contributing benchmarks. |
+| How well did it assign probabilities? | [ForecastBench](https://forecastbench.org/leaderboards/), 98 configurations | Overall difficulty-adjusted Brier Index. 50 represents an uninformed forecast, 100 a perfect one. We retain configuration names, prediction counts and 95% intervals. Models can face different questions and use different tools. |
+| Can it write usable questions? | [Matched writing trial](data/writing.csv), four versions | Share of offered topics where both reviewers accepted a draft. This measures review yield given the same headlines. A skip remains in the denominator. |
+
+### Question writing trial
+
+Each writer had 33 opportunities. Each reviewer ranked GPT-5.2 Pro first by the number of drafts approved.
+
+| Writer | Drafted | Opus approved | GPT-5.2 approved | Both approved |
+| --- | ---: | ---: | ---: | ---: |
+| GPT-5.2 Pro | 31 | 31 | 29 | **29/33** |
+| GPT-5.2 | 29 | 29 | 24 | **24/33** |
+| Claude Opus 4.5 | 21 | 21 | 12 | **12/33** |
+| GPT-OSS 120B | 33 | 20 | 3 | **2/33** |
+
+On 21 topics both GPT-5.2 versions passed both reviews. Pro alone passed on eight, GPT-5.2 alone on three, and neither on one. Opus approved every draft from the top three writers. GPT-5.2 flagged 16 of those drafts for ambiguous resolution rules, including which oil futures contract to use when the delivery month changes. The gap between writers depends on how strictly a reviewer interprets those rules.
+
+All four writers received the same original [writer messages](src/historical.py) on 14 dates, three topics per day. We reused the frozen GPT-OSS 120B drafts at medium reasoning effort. GPT-5.2 and GPT-5.2 Pro used high reasoning with up to 22,000 output tokens. Claude Opus 4.5 used extended thinking with a 9,500-token thinking budget. Two initial GPT-5.2 family probes exhausted a smaller limit at extra-high effort and produced no drafts. They are outside the comparison. This compares configurations, with unequal compute budgets.
+
+The comparison uses **33 topics**. We took every 21st day starting January 3, then added every 15th day from January 4 through March 20 because the first five dates were all Saturdays. The nine topics on January 7, January 20 and February 27 were selected for known baseline defects and stay in the file as separate diagnostics. Dates and checks were chosen during exploration. These results are provisional.
+
+GPT-5.2 and Opus 4.5 each saw the same dated evidence and all drafts from that day in separately shuffled order, without writer names, future evidence or outcomes. Both evaluated each draft independently. A review lists the checks that failed, or `pass` when all three passed.
+
+- **Grounded** means the available evidence supports the present premise. A chosen threshold needs no forecast of its own.
+- **Open** means the outcome is genuinely uncertain on that day. Impossible dates, known answers and routine publication formalities fail.
+- **Clear** means the event, source, time window and outcomes give a stranger an unambiguous rule. An unavailable archive can void a question. If a complete archive shows the event never occurred, the answer should be No.
+
+The reviews ignore presentation and punctuation. Both reviewers are also entrants. They may favor familiar writing styles or share factual errors. For example, both approved a Hang Seng draft that identified [the bank](https://www.hangseng.com/) as the [index publisher](https://www.hsi.com.hk/en-hk/home/). Approval does not verify that the source will support settlement. This trial changes no Q1 questions or rulings. Input and draft hashes identify the private records. The file preserves skips, individual verdicts and reasons.
+
+### Score sources
+
+Epoch AI, [Capabilities & benchmarking](https://epoch.ai/benchmarks/use-this-data), accessed December 16, 2026, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The [download](https://epoch.ai/data/benchmark_data.zip) used here had SHA-256 `b8b1053985e23c9f6f26bc06ff43d7274add7b141ddce3dd292c1338a5b7fb9f`. We selected columns from `eci_scores.csv`, counted records per model in `processed_data_for_eci.csv` and added catalogue links. The [Forecasting Research Institute](https://forecastbench.org/) supplies the tournament data via `forecastbench_external.csv`. The [ForecastBench extract](data/forecastbench.csv) retains its [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) license. We selected the overall results and added catalogue links, retaining distinct configurations.
 
 ### Which models predate a replay?
 
