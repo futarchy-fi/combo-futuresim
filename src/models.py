@@ -130,11 +130,12 @@ def nondominated(points):
     """Earlier dates and higher scores are preferable. Keep exact ties."""
     best = float("-inf")
     last = None
-    for when, score, name, evidence in sorted(points, key=lambda p: (p[0], -p[1], p[2])):
+    for point in sorted(points, key=lambda p: (p[0], -p[1], p[2])):
+        when, score = point[:2]
         if score > best or (when, score) == last:
             best = score
             last = when, score
-            yield when, score, name, evidence
+            yield point
 
 
 def reasoning_scores():
