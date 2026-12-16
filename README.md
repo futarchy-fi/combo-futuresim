@@ -4,9 +4,9 @@ Two catalogues cover the same 88-day [FutureSim window](https://github.com/OpenF
 
 [Model cutoffs](data/models.csv) · [Access and cutoff tests](data/checks.csv) · [General capability](data/eci.csv) · [Forecasting](data/forecastbench.csv) · [Question writing](data/writing.csv) · [How to compare models](#comparing-models)
 
-[![Capability by cutoff with Pareto frontiers for historical weights and verified API versions](data/charts/capability.png)](#comparing-models)
+[![Capability by knowledge cutoff from 1875 through 2026, in Epoch index points](data/charts/composed.png)](#comparing-models)
 
-[28 models on one scale](data/charts/reasoning.png) · [87 HellaSwag scores](data/charts/cutoff-map.png) · [Usable models for the December 31 replay](#which-versions-could-we-run)
+[100 HellaSwag scores](data/charts/cutoff-map.png) · [28 paired scores](data/charts/reasoning.png) · [Separate scales](data/charts/capability.png) · [Usable models for the December 31 replay](#which-versions-could-we-run)
 
 | Questions | Who chose the events and terms? | Available now |
 | --- | --- | --- |
@@ -114,7 +114,23 @@ All 306 selections reproduced from the archived packets using normalized first-t
 
 ## Comparing models
 
-**Choose a cutoff and read the step above it.** Each step marks the highest score among models with that cutoff or earlier. An earlier cutoff and a higher score are preferable. Neither chart measures forecasting or question writing directly.
+**GPT-6 and GPT-6.3 Astra each got 1,010 of 1,024 HellaSwag items right.** They disagreed on 12. The [Epoch Capabilities Index](https://epoch.ai/eci) still separates them at 168.35 and 174.91. Their published intervals overlap slightly. Epoch combines multiple benchmarks and can group different configurations, including base and instruction-tuned variants of Falcon and Llama. Its scale can rise beyond 100. It measures general capability. [Forecasting](data/forecastbench.csv) and [question writing](data/writing.csv) have separate results.
+
+For example, Epoch reports 100% for both Astra models on OTIS Mock AIME, but 84% and 97% on Mystery Game Puzzles. These are raw means at the same maximum reasoning setting from `otis_mock_aime_2024_2025.csv` and `mystery_game_puzzles.csv` in the [source archive](#score-sources). The index uses 27 results for GPT-6 and 11 for GPT-6.3.
+
+Read the [yellow staircase](data/charts/composed.png) for the best score at or before each cutoff. Solid steps use identifiable, downloadable weights or verified API versions. Dashed steps add live aliases that completed the shared test. Their underlying versions can change. Unavailable models such as o1 stay visible. Dates are spaced unevenly and year ticks mark December 31. A training target, publisher claim or measured fall in recall can all miss later knowledge.
+
+**50 published scores and 23 estimates.** We use [Epoch's score](data/eci.csv) whenever we have a match and a cutoff. For the rest we require an identifiable checkpoint and [both older tests](data/reasoning.csv) from one report. Hollow blue marks are our estimates. We fit a straight line on [49 overlapping models](data/eci-overlap.csv), giving `7.1954 + 1.2706 × mean accuracy in percent`. HellaSwag and ARC-Challenge each get half the weight. The modern end of the curve uses published scores directly.
+
+Leaving one model out at a time, median absolute error was **7.0 index points**, compared with 11.6 using HellaSwag alone on the same models. When we fit only on the 39 highest two-test averages and predicted the lowest ten, the median miss doubled to **14 points**. Epoch uses both tests itself. Related models and differing test settings limit both checks. Squares extrapolate below the observed 41.40–92.25% range. Their error is unknown. Talkie at about 61 and GPT-2 XL at about 56 are too close for a confident ranking.
+
+```sh
+python -m src.capability --live              # yellow steps including tested aliases
+python -m src.capability                     # weights and verified versions only
+python -m src.capability --live --hellaswag  # single-test comparison
+```
+
+### Separate scales
 
 | [Frontier](data/charts/capability.png) | Vertical axis | Who can set a record? |
 | --- | --- | --- |
@@ -130,34 +146,49 @@ python -m src.models 2026-12-17 --pareto eci  # versions through Dec 16, the acc
 python -m src.models 2025-12-31 --pareto eci  # versions before the first replay day
 ```
 
-### One scale across eras
+### Two tests on 28 checkpoints
 
 ![Mean HellaSwag and ARC-Challenge accuracy by cutoff, including gated and retired comparisons](data/charts/reasoning.png)
 
-**Talkie scored 42.7% against GPT-2 XL's 38.5%.** Talkie's lead was 1 point on everyday scenarios and 7.4 points on science questions. Each test counts equally, regardless of how many questions it has. The two tests put the models on a shared scale. They cannot recover the broader Epoch index. Prompt settings and test sets vary across reports, so DatedGPT 2018's 0.15-point lead over Talkie is a numerical record with little evidence of a real difference.
+**Talkie scored 42.7% against GPT-2 XL's 38.5%.** Talkie's lead was 1 point on everyday scenarios and 7.4 points on science questions. Each test counts equally, regardless of how many questions it has. The two tests put the models on a shared scale. The raw mean cannot establish a precise Epoch score. Prompt settings and test sets vary across reports, so DatedGPT 2018's 0.15-point lead over Talkie is a numerical record with little evidence of a real difference.
 
 The [28 pairs](data/reasoning.csv) join to [dates and access evidence](data/cutoff-map.csv) by identifier. The blue line excludes the ambiguous Qwen variant, three gated models and two API comparisons. For ChronoGPT 2024 we use the PIT study's HellaSwag retest (43.9%) alongside its ARC-Challenge result (29.5%). The original series below reports 41.6%. PIT-4B only has both scores in 2024. On HellaSwag alone its 2013 checkpoint already scores about 59.2%, ahead of Talkie at 49.8%.
 
 ### More dates on a single test
 
-![HellaSwag accuracy against reported or estimated cutoff, 1875 to 2025](data/charts/cutoff-map.png)
+![HellaSwag accuracy against reported or estimated cutoff, 1875 to 2026](data/charts/cutoff-map.png)
+
+**12 APIs took the same test on December 16, 2026.** The [answer table](data/hellaswag-sample.csv) contains the shuffled key and all 12 answers per row. We used 1,024 validation items excluded from the prompt pilot, 16 per prompt, with no demonstrations or tools. A dash marks an abstention and counts as wrong. GPT-5.2 Pro declined two items. Sampling error, batch effects and training exposure make small gaps hard to interpret. The [89 published scores](data/cutoff-map.csv) include Claude 3 Opus at 95.4%. The chart uses the shared sample's 94.53% for that model, so there are 100 distinct points.
+
+<details>
+<summary>Reproduce the sample and prompts</summary>
+
+Use this [HellaSwag validation file](https://huggingface.co/datasets/Rowan/hellaswag/blob/218ec52e09a7e7462a5400043bb9a69a41d06b76/data/validation-00000-of-00001.parquet) with SHA-256 `899813071e1e95efafec90f856e1987d2150fa4d020fc005df6962c259f660cd`. Sort the 10,042 zero-based parquet row numbers by the SHA-256 of UTF-8 `mnx-hellaswag-2026-v1/{row}`. Reserve the first 16 for checking the format. Take the next 1,024 in order, as in [sample_order](src/capability.py). For each row sort the four zero-based choices by the same hash with `/{choice}` appended, relabel A–D and remap the key. Use the row number because the source `ind` is not unique.
+
+Use [lm-eval's preprocessing](https://github.com/EleutherAI/lm-evaluation-harness/blob/main/lm_eval/tasks/hellaswag/utils.py) for the context and endings. Begin each batch with this instruction.
+
+> For each of these 16 independent situations, select the most plausible continuation. Answer all 16 in order, one answer per line. Each line must contain the situation number, a period, a space, and your choice (A, B, C, or D). Do not explain.
+
+Separate the instruction and the 16 numbered items with blank lines. Within each item, put `1. context` and each `A. ending` on separate lines. Send a single user turn to the model in the column header via Responses or Messages with provider defaults and output limits of 6,200 or 4,000 tokens respectively. Use a higher limit of 16,000 for retries after a truncation or an interrupted request. Keep completed replies, including refusals. Read the first A–D choice after the item number, ignoring repeated numbering and explanations. Require the requested model ID and the full batch. The answer table supports offline rescoring. Rerunning the APIs can change the answers.
+
+</details>
 
 **On HellaSwag alone**, Talkie 1930 base and GPT-2 XL picked the most plausible ending in 49.8% and 48.8% of the same 10,042 modern English scenarios. Random guessing scores 25%. The same study reports 36.1% for Typewriter 1913 and 65.9% for Qwen3 4B. On a smaller set rewritten in period language, Talkie scored 52.3% and GPT-2 XL scored 41.2%. [Tables 2 and 6](https://arxiv.org/html/2606.02991v2#S5.T2) give both comparisons. The map uses the original questions.
 
-The [map data](data/cutoff-map.csv) describe **commonsense completion**. Keep forecasting and question writing separate. The seven green points share a study. Other colors distinguish whether the model saw zero or ten worked examples. The studies use different prompts, scoring conventions and sometimes test sets. GPT-4 used a private holdout. The Typewriter paper calls Qwen3 a base model in Table 2 but names a different repository in Table 9. Avoid ranking models across studies on small differences. Gold steps mark the 12 records among 81 identified checkpoints with readable files. Thin lines connect checkpoints from the same series.
+The studies use different prompts, scoring conventions and sometimes test sets. GPT-4 used a private holdout. The Typewriter paper calls Qwen3 a base model in Table 2 but names a different repository in Table 9. The weights-only frontier excludes that ambiguity and has 13 records among 82 identifiable, readable checkpoints.
 
 | Period | What we found |
 | --- | --- |
-| 1935–1972 | [Princeton continued Talkie](https://huggingface.co/hamlab-princeton/pastcasting-talkie-cpt) through eight periods. The ticks show the full passes. Its [separate factual test](https://huggingface.co/hamlab-princeton/pastcasting-talkie-cpt/blob/7c4fa90257e9e6f3d34a704c406e0ff651399b55/accuracy-by-periods.csv) gives the 1930, 1967 and 1972 versions 55.10%, 68.54% and 74.74% on the same 5,000 questions about 1968–72. We leave HellaSwag blank for the eight continuations. |
+| 1935–1972 | [Princeton continued Talkie](https://huggingface.co/hamlab-princeton/pastcasting-talkie-cpt) through eight periods. Its [separate factual test](https://huggingface.co/hamlab-princeton/pastcasting-talkie-cpt/blob/7c4fa90257e9e6f3d34a704c406e0ff651399b55/accuracy-by-periods.csv) gives the 1930, 1967 and 1972 versions 55.10%, 68.54% and 74.74% on the same 5,000 questions about 1968–72. We leave HellaSwag blank for the eight continuations. |
 | 1973–1998 | [StoriesLM v2](https://suproteem.is/writing/storieslm) has yearly encoders from 1900 to 2024, useful for comparing documents or filling in words. We found no comparable score for a generative model in this gap. |
 | 1999–2024 | [ChronoGPT](https://arxiv.org/pdf/2502.21206v3#page=15) has 26 annual versions. HellaSwag rises from about 37% to 42%. [Time Machine GPT](https://arxiv.org/pdf/2404.18543v1#page=4) stays near chance from 2011 to 2022. |
 | 2013–2024 | [PIT-4B](https://arxiv.org/pdf/2607.11889v3#page=5) rises from about 59% in 2013 to 72% in 2019, then levels off. The map also includes PIT-1.5B and [DatedGPT Instruct](https://arxiv.org/pdf/2603.11838v2#page=10). |
 
 Two more models had readable weights but no matching score in this search. [Time-locked English 590M](https://huggingface.co/etherfuse/timelocked-1830-590m/tree/1826cc5b0849c3994b3eb227d0700edebe9821c0) targets 1830. [Typewriter 7B Instruct](https://huggingface.co/typewriter-ai/typewriter-1938-7B-instruct/tree/a3fbd42494ac82ac462f4948c41f83c4c1ca723f) names 1938 in its identifier but provides little documentation.
 
-**Reading the dates.** The axis changes scale at 1930, 1999 and 2013. GPT-J uses a Wikipedia-only estimate and Claude 3 Opus uses a drop in recall. GPT-2 uses the last month of Reddit links accepted for WebText. Linked pages can have newer edits. Qwen3's 2025 is an upper bound. Most other dates are training targets. Reconstructing a 1967 corpus today cannot establish that a model existed in 1967 or is free of later knowledge. This comparison never changes eligibility for the historical replay.
+**Reading the dates.** GPT-J uses a Wikipedia-only estimate. Falcon uses the family's last Common Crawl month as a proxy. The shared API run uses the publisher’s August 2023 cutoff for Claude 3 Opus. The older report is paired with an August 27 recall estimate. GPT-2 uses the last month of Reddit links accepted for WebText. Linked pages can have newer edits. Qwen3's 2025 is an upper bound. Most other dates are training targets. Reconstructing a 1967 corpus today cannot establish that a model existed in 1967 or is free of later knowledge. This comparison never changes eligibility for the historical replay.
 
-**Reading the scores.** We digitized 26 points from ChronoGPT Figure 2b and 22 from PIT Figure 1, rounded to 0.1 percentage point. These are approximate. The other 39 come from tables. For PIT we used only released checkpoints, including November 2015, and checked both 2024 values against Table 2. For DatedGPT we used the complete series in Table 7 throughout. Its Table 1 gives different numbers for 2013, 2017 and 2024. Access on December 16, 2026 included 90 readable weight files, three gated downloads, one verified API version and one retired version. A partial download does not establish that inference works.
+**Reading the scores.** We digitized 26 points from ChronoGPT Figure 2b and 22 from PIT Figure 1, rounded to 0.1 percentage point. These are approximate. The other 41 published scores come from tables. For PIT we used only released checkpoints, including November 2015, and checked both 2024 values against Table 2. For DatedGPT we used the complete series in Table 7 throughout. Its Table 1 gives different numbers for 2013, 2017 and 2024. Access on December 16, 2026 included 91 readable weight files, four gated downloads, one verified API version and one retired version. A partial download does not establish that inference works.
 
 ### Which versions could we run?
 
@@ -252,7 +283,7 @@ The reviews ignore presentation and punctuation. Both reviewers are also entrant
 
 ### Score sources
 
-Epoch AI, [Capabilities & benchmarking](https://epoch.ai/benchmarks/use-this-data), accessed December 16, 2026, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The [download](https://epoch.ai/data/benchmark_data.zip) used here had SHA-256 `b8b1053985e23c9f6f26bc06ff43d7274add7b141ddce3dd292c1338a5b7fb9f`. We selected columns from `eci_scores.csv`, counted records per model in `processed_data_for_eci.csv` and added catalogue links. The [Forecasting Research Institute](https://forecastbench.org/) supplies the tournament data via `forecastbench_external.csv`. The [ForecastBench extract](data/forecastbench.csv) retains its [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) license. We selected the overall results and added catalogue links, retaining distinct configurations.
+Epoch AI, [Capabilities & benchmarking](https://epoch.ai/benchmarks/use-this-data), accessed December 16, 2026, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The [download](https://epoch.ai/data/benchmark_data.zip) used here had SHA-256 `b8b1053985e23c9f6f26bc06ff43d7274add7b141ddce3dd292c1338a5b7fb9f`. We selected columns from `eci_scores.csv`, counted records per model in `processed_data_for_eci.csv` and added catalogue links. For the overlapping models we joined by exact model name and converted normalized HellaSwag and ARC AI2 performance back to percent using `25 + 75 × performance`. The estimates and charts are our adaptations. The [Forecasting Research Institute](https://forecastbench.org/) supplies the tournament data via `forecastbench_external.csv`. The [ForecastBench extract](data/forecastbench.csv) retains its [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) license. We selected the overall results and added catalogue links, retaining distinct configurations.
 
 ### Which models predate a replay?
 

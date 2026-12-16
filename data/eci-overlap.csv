@@ -1,0 +1,50 @@
+Model,HellaSwag (%),ARC-Challenge (%)
+Baichuan 2-7B,68.0,32.5
+Baichuan2-13B,70.8,38.0
+Cerebras-GPT-13B,59.4,32.4
+"DeepSeek-V2 (MoE-236B, May 2024)",87.1,92.2
+DeepSeek-V3,88.9,95.3
+Dolly 2.0-12b,70.8,39.6
+Falcon-180B,89.0,67.8
+Falcon-40B,85.28,61.86
+Falcon-7B,78.1,47.86
+Gemma 2B,71.4,42.1
+Gemma 7B,82.2,78.3
+INTELLECT-1,71.42,54.52
+LLaMA-13B,79.2,52.7
+LLaMA-33B,82.8,67.5
+LLaMA-65B,84.2,69.5
+LLaMA-7B,76.2,47.6
+Llama 2-13B,80.7,60.3
+Llama 2-70B,85.3,78.3
+Llama 2-7B,77.2,45.9
+Llama 3.1-405B,89.2,95.3
+MPT-7B,76.4,42.6
+Mistral 7B v0.1,81.0,78.6
+Mixtral 8x7B,86.7,87.3
+Nemotron-4 15B,82.4,55.5
+PaLM 2-L,86.8,69.2
+PaLM 2-M,84.0,64.9
+PaLM 2-S,82.0,59.6
+Phi-1.5,47.6,44.4
+Phi-2,53.6,75.9
+Qwen2.5-72B,84.8,94.5
+Qwen2.5-Coder (1.5B),61.8,45.2
+Qwen2.5-Coder (7B),76.8,60.9
+Qwen2.5-Coder-0.5B,48.4,34.4
+Qwen2.5-Coder-14B,80.2,66.0
+Qwen2.5-Coder-32B,83.0,70.5
+Qwen2.5-Coder-3B,70.9,52.9
+RedPajama-INCITE-7B-Base,70.3,39.1
+Stable Beluga 2,84.1,86.1
+XGen-7B,74.2,41.2
+Yi 6B,74.4,50.3
+Yi-9B,76.4,55.6
+chatglm2-6b,57.0,61.0
+internlm-20b,78.1,81.7
+internlm-7b,70.6,69.5
+open_llama_7b,71.8,38.7
+phi-3-medium 14B,82.4,91.6
+phi-3-mini 3.8B,76.7,84.9
+phi-3-small 7.4B,77.0,90.7
+vicuna-13b-v1.1,57.8,43.2
