@@ -335,9 +335,17 @@ def test_env_strict_visibility_dynamic_midseries_and_scoring(tmp_path: Path) -> 
     env.submit_marginal("c1-t1-01", 0.9)
     env.submit_pair_joint("c1-t0-01", "c1-t1-01", 0.05, 0.05, 0.05, 0.85)
     env.submit_conditional("c1-t0-01", 1, "c1-t1-01", 0.95)
+    before = env.score()
+    assert before["marginal"]["n_questions"] == 0
+    assert before["marginal"]["mean_brier"] is None
+    assert before["pairwise_joint"] is before["conditional"] is None
 
     # Day 3 (2026-01-03): c1-t0-01 resolves; submitting to it must fail
     obs3 = env.next_day()
+    partial = env.score()
+    assert partial["marginal"]["n_questions"] == 1
+    assert partial["marginal"]["mean_brier"] == pytest.approx(0.04)
+    assert partial["pairwise_joint"] is partial["conditional"] is None
     assert [q["question_id"] for q in obs3["resolved_questions"]] == ["c1-t0-01"]
     assert obs3["resolved_questions"][0]["resolution"] == "YES"
     with pytest.raises(ValueError, match="already closed/resolved"):
@@ -352,4 +360,3 @@ def test_env_strict_visibility_dynamic_midseries_and_scoring(tmp_path: Path) -> 
     assert scores["pairwise_joint"]["time_weighted_combinatorial_lift"] > 0.0
     assert scores["conditional"]["n_triggered"] == 1
     assert scores["conditional"]["mean_triggered_brier"] == pytest.approx(0.05**2)
-
