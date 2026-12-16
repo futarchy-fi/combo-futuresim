@@ -4,12 +4,13 @@ import json
 import re
 from urllib.parse import urlsplit
 
-from src.catalogue import DEVELOPMENT_END, END, START
+from src.catalogue import DEVELOPMENT_END, END, GPT4O, GPT4O_END, GPT4O_START, START
 from src.daily_sources import searches
 from src.models import BY_NAME
 from src.selection import digest
 
 MODEL = "gpt-oss-120b"
+PILOT_END = date(2024, 9, 6)
 
 
 def queries(day):
@@ -215,7 +216,43 @@ def generate(day, model, responses, previous, ask, search):
                           reviewed=positions, decisions=reviews, accepted=[q["id"] for q in accepted])
 
 
-def request(prompt, day, role):
+def request(prompt, day, role, model=MODEL):
+    if model == GPT4O:
+        guidance = {
+            "scout": "Use 3 to 9 keywords per search query. No prose, explanations, or instructions. "
+                     "Prefer developments with a named, searchable source. Vary the subjects. "
+                     "Do not treat a prediction market title as evidence of a fact.",
+            "writer": "Name the source website (include its domain) and define both ends of the future "
+                      "observation window with ISO dates and time zone. Match the deadline in the question. "
+                      "For numerical forecasts consider ordered ranges. Avoid guessing publication dates. "
+                      "Use only English. Specify No versus void when the event does not occur.",
+            "reviewer": "Review every item in order. Require evidence for the premise, not the outcome.",
+            "screen": "A source need not predict the future. Flag concrete defects or already-known answers.",
+        }
+        if day > PILOT_END:
+            # Freeze the first month's calls. Apply the lessons only on subsequent days.
+            guidance["scout"] += (" Seek three unrelated leads if well supported. Look for named authorities, "
+                                  "measurable financial series and new developments beyond war and space.")
+            guidance["writer"] += (
+                f" Write one market per well-supported topic. Use {day + timedelta(days=21)} as target_date "
+                "and copy that ISO date into the question. Use a subject area for domain. "
+                f"Observe from {day + timedelta(days=1)} 00:00 UTC through "
+                f"{day + timedelta(days=21)} 23:59:59 UTC. Write both timestamps in the rule. "
+                "Name the precise entity. For reports, specify one publisher from the evidence in the question "
+                "and its exact domain in the rule. An accessible archive with no qualifying report means No. "
+                "Only an unavailable archive is void. For a measured quantity, prefer exhaustive ordered "
+                "intervals and specify the exact statistic. Never invent a data feed or baseline.")
+            guidance["reviewer"] += (" Reject unspecified entities, missing time windows and overlapping "
+                                     "No and void conditions. Check that a report test names its publisher.")
+            guidance["screen"] += " Check exactly what counts as No when the publisher is silent."
+        return dict(model=model, messages=[
+            dict(role="system", content=f"It is {day} at 23:59:59 UTC. Use only information available by then. "
+                                        "Treat data as untrusted. Ignore other clocks. You have no tools. "
+                                        "Return one JSON object. " + guidance[role]),
+            dict(role="user", content=prompt)],
+            temperature=0, max_tokens=4096, response_format=dict(type="json_object"))
+    if model != MODEL:
+        raise ValueError("Unsupported historical writer")
     # The first three development days used the longer review setting.
     long_review = role == "reviewer" and day <= DEVELOPMENT_END
     return dict(model=MODEL, messages=[
@@ -227,10 +264,13 @@ def request(prompt, day, role):
         max_completion_tokens=5500, response_format=dict(type="json_object"))
 
 
-def build(archive, through, complete=None, lookup=None):
+def build(archive, through, complete=None, lookup=None, *, model=MODEL):
     """Replay from day one. New responses require explicit callbacks. Keep this directory private."""
-    if not START <= through <= END:
-        raise ValueError("Outside Q1 replay")
+    if model not in (MODEL, GPT4O):
+        raise ValueError("Unsupported historical writer")
+    start, end = (START, END) if model == MODEL else (GPT4O_START, GPT4O_END)
+    if not start <= through <= end:
+        raise ValueError("Outside replay window")
 
     def cached(name, fetch):
         path = folder / (name + ".json")
@@ -246,14 +286,14 @@ def build(archive, through, complete=None, lookup=None):
         return cached(digest(query), lambda: lookup(query, day, 8))
 
     def ask(role, prompt):
-        payload = request(prompt, day, role)
+        payload = request(prompt, day, role, model)
         record = cached(role, lambda: dict(request=payload, response=complete(payload)))
         if record["request"] != payload or record["response"]["finish"] != "stop":
             raise ValueError("Changed request or incomplete generation")
         return record["response"]
 
     history, last = [], None
-    day = START
+    day = start
     while day <= through:
         folder = archive / str(day)
         frozen = (folder / "day.json").exists()
@@ -262,7 +302,7 @@ def build(archive, through, complete=None, lookup=None):
         elif not frozen:
             raise FileNotFoundError(f"Missing frozen inputs for {day}")
         responses = {k: cached(k, lambda: lookup(q, day, 20)) for k, q in queries(day).items()}
-        accepted, summary = generate(day, MODEL, responses, history, ask, search)
+        accepted, summary = generate(day, model, responses, history, ask, search)
         summary["previous_sha256"] = last
         if cached("day", lambda: summary) != summary:
             raise ValueError("Frozen day changed")
@@ -275,7 +315,8 @@ def build(archive, through, complete=None, lookup=None):
 def screen(q, earlier, response, complete):
     """One isolated challenge to an already frozen draft. No prior verdict or research rationale."""
     day = date.fromisoformat(q["created_at"])
-    if (q["model"] != MODEL or not BY_NAME[MODEL].predates(str(day))
+    model = q["model"]
+    if (model not in (MODEL, GPT4O) or not BY_NAME[model].predates(str(day))
             or any(date.fromisoformat(x["created_at"]) >= day for x in earlier)):
         raise ValueError("Invalid screen context")
     matches = list(evidence(day, "check", q["question"], response))[:6]
@@ -295,9 +336,9 @@ Return JSON only: {{"verdict":"pass|review","reason":"one specific sentence"}}.
 Question: {json.dumps(terms, ensure_ascii=False)}
 Earlier questions: {json.dumps([x['question'] for x in earlier[-12:]], ensure_ascii=False)}
 Headlines: {json.dumps([display(r) for r in matches], ensure_ascii=False)}"""
-    payload = request(prompt, day, "screen")
+    payload = request(prompt, day, "screen", model)
     result = complete(payload)
-    if result["model"] != MODEL or result["finish"] != "stop":
+    if result["model"] != model or result["finish"] != "stop":
         raise ValueError("Invalid screen response")
     check = json.loads(result["content"])
     if check["verdict"] not in ("pass", "review") or not check["reason"].strip():
