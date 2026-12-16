@@ -244,6 +244,10 @@ class ComboFutureSimEnv:
         return self.observe()
 
     def _binary_outcome(self, qid: str) -> int | None:
+        # Scoring must reveal no more information than observe(), even if
+        # the entire answer key is already available to the replay host.
+        if not self._is_resolved(self.questions[qid]):
+            return None
         res = self.resolutions.get(qid)
         if not res:
             return None
@@ -254,7 +258,7 @@ class ComboFutureSimEnv:
         return None  # AMBIGUOUS
 
     def score(self) -> dict[str, Any]:
-        """Evaluate submitted forecasts against resolved binary outcomes using src.scoring."""
+        """Score only public outcomes. Joint forecasts require both outcomes."""
         # 1. Marginal time-weighted Brier & log score
         marginal_briers: dict[str, float] = {}
         marginal_logs: dict[str, float] = {}
