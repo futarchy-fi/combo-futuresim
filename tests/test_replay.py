@@ -195,3 +195,31 @@ def test_future_changes_cannot_change_past_view(sample):
     write(path, rows)
     with pytest.raises(ValueError, match="interim"):
         Replay(sample)
+
+
+def test_supported_questions_preserve_original_review_and_hide_evidence():
+    r = Replay(include_supported=True)
+    views = [r.view()] + [r.advance() for _ in range(87)]
+    questions = [q for v in views for q in v["new"]]
+    assert len(questions) == 287
+    ids = {q["id"] for q in questions}
+    assert {"plurality-uganda", "ether-2026-02-04", "kilauea-3"} <= ids
+    assert not {"plurality-co", "plurality-fr", "dissent-01-28"} & ids
+    assert all(not {"sources", "reason", "verdict"} & q.keys() for q in questions)
+    assert "plurality-uganda" not in Replay().view()["open"]
+
+
+@pytest.mark.parametrize("change", ["future", "identity", "exclude", "uncertainty", "duplicate", "unknown"])
+def test_supplement_cannot_override_ineligible_flags(sample, change):
+    audits = list(map(json.loads, (sample / "audit.jsonl").read_text().splitlines()))
+    audit = audits[4 if change == "exclude" else 3]
+    audit.update(premises=dict(verdict="review"),
+                 uncertainty=dict(verdict="review" if change == "uncertainty" else "pass"))
+    write(sample / "audit.jsonl", audits)
+    item = dict(id="absent" if change == "unknown" else audit["id"],
+                question_sha256="bad" if change == "identity" else audit["question_sha256"],
+                reason="Direct listing", sources=[dict(available_on="2026-01-01" if change == "future" else str(START),
+                                                       url="https://example.org/list", input_sha256="a"*64)])
+    write(sample / "supplement.jsonl", [item] * (2 if change == "duplicate" else 1))
+    with pytest.raises(ValueError, match="[Ss]upplement"):
+        Replay(sample, include_supported=True)

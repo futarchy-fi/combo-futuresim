@@ -1,6 +1,6 @@
 # combo-futuresim
 
-**306 historical market questions** across every day of the [FutureSim window](https://github.com/OpenForecaster/futuresim/blob/908322f/configs/minimalHarness/aljazeera2026Q1_codex_gpt55_lancedb_search.yaml), December 31, 2025 through March 28, 2026. The average forecast horizon is 18.9 days and the median is 19 days.
+**306 curated market questions** across every day of the [FutureSim window](https://github.com/OpenForecaster/futuresim/blob/908322f/configs/minimalHarness/aljazeera2026Q1_codex_gpt55_lancedb_search.yaml), December 31, 2025 through March 28, 2026. The average forecast horizon is 18.9 days and the median is 19 days.
 
 [Questions and rules](data/2026Q1/browse.csv) · [Dated sources](data/2026Q1/questions.jsonl) · [Blind reviews](data/2026Q1/audit.jsonl) · [Rulings and evidence](data/2026Q1/resolutions.jsonl) · [Model catalogue](data/models.csv)
 
@@ -11,16 +11,20 @@ Use Python 3.11 or newer. The replay runs offline with the standard library.
 ```sh
 python -m src.replay 2026-02-09             # one day
 python -m src.replay                        # all 88 days, one JSON object per day
+python -m src.replay --include-supported    # also use 53 questions with new evidence
 python -m src.replay --include-review       # include questions flagged for review
 python -m src.catalogue 2026-02-09          # inspect all original proposals for a day
 ```
 
-The default replay includes the **234 questions both reviewers passed**. The expanded version adds 71 flagged questions. Both omit one defective question. The archived catalogue retains all 306, including 108 binary, 157 ordered and 41 categorical questions.
+The default replay includes the **234 questions both reviewers passed**. Every replay omits a Colombian Senate question that named a member party as a standalone ballot list. The archive retains all 306, including 108 binary, 157 ordered and 41 categorical questions.
 
 | At the end of March 28 UTC | Questions | Resolved | Void | Open for forecasts | Awaiting ruling |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Both reviewers passed | 234 | 178 | 8 | 26 | 22 |
+| Plus supplemental evidence | 287 | 212 | 8 | 38 | 29 |
 | Including flagged questions | 305 | 225 | 8 | 39 | 33 |
+
+The optional [supplement](data/2026Q1/supplement.jsonl) addresses 53 of 71 flags. For 44 financial questions, earlier ALFRED vintages contain at least two common observations of the exact series. For nine events, contemporary reporting documents the named entrants or ongoing activity. The additional research took place after adjudication. It establishes that a premise had dated support. It cannot establish why a writer chose a particular threshold or short list. The original blind verdicts remain unchanged.
 
 **Run the replay on a trusted host.** Give the forecaster only the current view and its history so far. Restrict research tools to that day at 23:59:59 UTC. The repository, later views, unrestricted links and the Python process itself can reveal future events. The reader provides no isolation.
 
