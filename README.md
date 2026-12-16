@@ -4,9 +4,9 @@ Two catalogues cover the same 88-day [FutureSim window](https://github.com/OpenF
 
 [Model cutoffs](data/models.csv) · [Access and cutoff tests](data/checks.csv) · [General capability](data/eci.csv) · [Forecasting](data/forecastbench.csv) · [Question writing](data/writing.csv) · [How to compare models](#comparing-models)
 
-[![HellaSwag accuracy against reported or estimated cutoff, 1875 to 2025](data/charts/cutoff-map.png)](#comparing-models)
+[![Capability by cutoff with Pareto frontiers for historical weights and verified API versions](data/charts/capability.png)](#comparing-models)
 
-[87 scores and 8 additional cutoffs](data/cutoff-map.csv) · [Usable models for the December 31 replay](#which-versions-could-we-run)
+[28 models on one scale](data/charts/reasoning.png) · [87 HellaSwag scores](data/charts/cutoff-map.png) · [Usable models for the December 31 replay](#which-versions-could-we-run)
 
 | Questions | Who chose the events and terms? | Available now |
 | --- | --- | --- |
@@ -114,9 +114,37 @@ All 306 selections reproduced from the archived packets using normalized first-t
 
 ## Comparing models
 
-**Talkie 1930 base and GPT-2 XL were about even.** On the same 10,042 modern English scenarios they picked the most plausible ending 49.8% and 48.8% of the time. Random guessing scores 25%. The same study reports 36.1% for Typewriter 1913 and 65.9% for Qwen3 4B. On a smaller set rewritten in period language, Talkie scored 52.3% and GPT-2 XL scored 41.2%. [Tables 2 and 6](https://arxiv.org/html/2606.02991v2#S5.T2) give both comparisons. The map uses the original questions.
+**Choose a cutoff and read the step above it.** Each step marks the highest score among models with that cutoff or earlier. An earlier cutoff and a higher score are preferable. Neither chart measures forecasting or question writing directly.
 
-The [map data](data/cutoff-map.csv) describe **commonsense completion**. Keep forecasting and question writing separate. The seven green points share a study. Other colors distinguish whether the model saw zero or ten worked examples. The studies use different prompts, scoring conventions and sometimes test sets. GPT-4 used a private holdout. The Typewriter paper calls Qwen3 a base model in Table 2 but names a different repository in Table 9. Avoid ranking models across studies on small differences. Only checkpoints from the same series are joined.
+| [Frontier](data/charts/capability.png) | Vertical axis | Who can set a record? |
+| --- | --- | --- |
+| Blue · historical weights | Mean accuracy on HellaSwag and ARC-Challenge, equally weighted | 22 identifiable checkpoints with readable files and both tests in one report. Eight set records. File access alone cannot verify a run. |
+| Green · verified APIs | [Epoch Capabilities Index](data/eci.csv), in points | 18 fixed versions returned the requested identifier and a completion. Six set records. The other 27 scored entries with a cutoff remain visible. |
+
+**GPT-5.5 Pro leads the verified APIs at 162.56.** It came out in April 2026. For the December 31, 2025 replay, the best available score is **GPT-5.2 Pro at 157.28**. The green line uses reported cutoffs. A model's release date determines when it can first enter a replay. The higher GPT-6.3 Astra point is an unpinned alias. Red crosses include o1. Some markers overlap. Thin bars give Epoch's published intervals on the frontier.
+
+```sh
+python -m src.models --weights
+python -m src.models --weights hellaswag
+python -m src.models 2026-12-17 --pareto eci  # versions through Dec 16, the access check date
+python -m src.models 2025-12-31 --pareto eci  # versions before the first replay day
+```
+
+### One scale across eras
+
+![Mean HellaSwag and ARC-Challenge accuracy by cutoff, including gated and retired comparisons](data/charts/reasoning.png)
+
+**Talkie scored 42.7% against GPT-2 XL's 38.5%.** Talkie's lead was 1 point on everyday scenarios and 7.4 points on science questions. Each test counts equally, regardless of how many questions it has. The two tests put the models on a shared scale. They cannot recover the broader Epoch index. Prompt settings and test sets vary across reports, so DatedGPT 2018's 0.15-point lead over Talkie is a numerical record with little evidence of a real difference.
+
+The [28 pairs](data/reasoning.csv) join to [dates and access evidence](data/cutoff-map.csv) by identifier. The blue line excludes the ambiguous Qwen variant, three gated models and two API comparisons. For ChronoGPT 2024 we use the PIT study's HellaSwag retest (43.9%) alongside its ARC-Challenge result (29.5%). The original series below reports 41.6%. PIT-4B only has both scores in 2024. On HellaSwag alone its 2013 checkpoint already scores about 59.2%, ahead of Talkie at 49.8%.
+
+### More dates on a single test
+
+![HellaSwag accuracy against reported or estimated cutoff, 1875 to 2025](data/charts/cutoff-map.png)
+
+**On HellaSwag alone**, Talkie 1930 base and GPT-2 XL picked the most plausible ending in 49.8% and 48.8% of the same 10,042 modern English scenarios. Random guessing scores 25%. The same study reports 36.1% for Typewriter 1913 and 65.9% for Qwen3 4B. On a smaller set rewritten in period language, Talkie scored 52.3% and GPT-2 XL scored 41.2%. [Tables 2 and 6](https://arxiv.org/html/2606.02991v2#S5.T2) give both comparisons. The map uses the original questions.
+
+The [map data](data/cutoff-map.csv) describe **commonsense completion**. Keep forecasting and question writing separate. The seven green points share a study. Other colors distinguish whether the model saw zero or ten worked examples. The studies use different prompts, scoring conventions and sometimes test sets. GPT-4 used a private holdout. The Typewriter paper calls Qwen3 a base model in Table 2 but names a different repository in Table 9. Avoid ranking models across studies on small differences. Gold steps mark the 12 records among 81 identified checkpoints with readable files. Thin lines connect checkpoints from the same series.
 
 | Period | What we found |
 | --- | --- |
