@@ -2,24 +2,66 @@
 
 **306 historical market questions** across every day of the [FutureSim window](https://github.com/OpenForecaster/futuresim/blob/908322f/configs/minimalHarness/aljazeera2026Q1_codex_gpt55_lancedb_search.yaml), December 31, 2025 through March 28, 2026. The average forecast horizon is 18.9 days and the median is 19 days.
 
-[Browse questions and rules](data/2026Q1/browse.csv) · [JSONL with sources](data/2026Q1/questions.jsonl) · [Model catalogue](data/models.csv)
+[Questions and rules](data/2026Q1/browse.csv) · [Dated sources](data/2026Q1/questions.jsonl) · [Blind reviews](data/2026Q1/audit.jsonl) · [Rulings and evidence](data/2026Q1/resolutions.jsonl) · [Model catalogue](data/models.csv)
 
-## Replay one day
+## Replay Q1
 
-Run locally with Python 3.11 or newer. The reader needs no API key.
+Use Python 3.11 or newer. The replay runs offline with the standard library.
 
 ```sh
-python -m src.catalogue 2026-02-09
-python -m src.catalogue 2026-02-09 --jsonl
+python -m src.replay 2026-02-09             # one day
+python -m src.replay                        # all 88 days, one JSON object per day
+python -m src.replay --include-review       # include questions flagged for review
+python -m src.catalogue 2026-02-09          # inspect all original proposals for a day
 ```
 
-On February 9, two related questions ask whether Nvidia’s data center share of revenue will rise year over year and whether its stock will outperform the S&P 500 across earnings. The first uses the company’s financial tables. The second uses closing prices on either side of the announcement. Each can resolve independently.
+The default replay includes the **234 questions both reviewers passed**. The expanded version adds 71 flagged questions. Both omit one defective question. The archived catalogue retains all 306, including 108 binary, 157 ordered and 41 categorical questions.
 
-- **When to forecast** — Give the agent only that day’s output at 23:59:59 UTC. Restrict its research tools to the same cutoff. The full file, future batches and live links can disclose later events.
-- **What to forecast** — Provide one probability per outcome in the listed order. The set has 108 binary, 157 ordered and 41 categorical questions. A cluster groups related questions without asserting a logical implication or causal link.
-- **When to resolve** — Each rule defines its evidence, window and void conditions. A void cancels the question. The target date is the expected event or observation date. Record the first time a ruling can be supported separately. Keep open questions, including the 41 with targets beyond March 28.
+| At the end of March 28 UTC | Questions | Resolved | Void | Open for forecasts | Awaiting ruling |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Both reviewers passed | 234 | 178 | 8 | 26 | 22 |
+| Including flagged questions | 305 | 225 | 8 | 39 | 33 |
 
-This release contains questions only. Historical rulings and first-publication times still need separate verification before scoring. The legacy simulator and labels below belong to a different binary pilot.
+**Run the replay on a trusted host.** Give the forecaster only the current view and its history so far. Restrict research tools to that day at 23:59:59 UTC. The repository, later views, unrestricted links and the Python process itself can reveal future events. The reader provides no isolation.
+
+Each view includes the day’s new questions and terms (`new`), selected headlines (`news`), preliminary observations (`reports`) and decisions (`rulings`). Keep prior questions by ID. The `open` and `pending` lists give the current state. The 173 [headlines](data/2026Q1/news.jsonl) are a small sample from dated Epochal searches. Index timestamps cannot rule out later edits to titles.
+
+### Forecast under several conditions
+
+On January 7 a forecaster can ask whether the Fed will change rates if payrolls rise by at least 150,000 **and** monthly core CPI rises by at least 0.5%. The example gives a rate change 10% probability, then revises it to 15% on January 8.
+
+```python
+from src.replay import Replay
+
+replay = Replay()
+view = replay.view()
+while view["day"] < "2026-01-07":
+    view = replay.advance()
+
+conditions = {"payrolls-01-09": "150,000 or more", "core-01-13": "0.5% or higher"}
+replay.forecast("policy-us-01-28", [0.90, 0.10], given=conditions)
+view = replay.advance()
+replay.forecast("policy-us-01-28", [0.85, 0.15], given=conditions)
+print(replay.history)
+```
+
+Supply probabilities in the listed outcome order. Omit `given` for a marginal forecast. The target and every condition must be open. On January 9 the payrolls release closes that condition. Both earlier forecasts remain in the in-memory history. A cluster identifies related questions without assuming logical or causal links. This release records forecasts and leaves scoring open.
+
+### What was knowable when?
+
+- `created_at` is the first forecast day. `target_date` is the expected event or observation date. Releases can slip. The US jobs report scheduled for February 6 appeared on February 11.
+- `closed_on` is the first UTC day when a new forecast is refused. A count can cross a threshold before month-end. A published observation can still be subject to revision.
+- `reported_on` records an interim report when one is available. For example, initial US claims of 231,000 appeared on February 5. The February 20 vintage specified by the question gave 232,000.
+- `known_on` is the day the replay releases the ruling under the question’s terms. It can be a conservative upper bound or a required verification date. All 41 targets after March 28 stay without a ruling in the replay.
+- `first_public_at` is populated for 35 questions with a documented release time. Most sources support only a day or a bound. Separate fields identify rule deadlines and scheduled times. Read `timing`, `ambiguity` and the linked sources before relying on an individual ruling.
+
+The full research key extends past March 28. It records **293 outcomes and 13 voids**. Ten voids lack the required historical S&P 500 data vintage. The other three involve incomplete election counts in Bangladesh and Colombia. The replay withholds later observations and retrospective explanations. The key documents evidence gaps, including historical charts with no preserved copy from the required date. These reconstructions need independent verification before use for scoring.
+
+## Blind review
+
+The [review was frozen before adjudication](https://github.com/futarchy-fi/combo-futuresim/commit/ba22e283cefb01541718f01131ab4a8a2bb6b1ce). Two independent reviewers read the questions in creation order, with access to the dated excerpts behind each question. One checked whether the premises and answer choices had contemporary support. The other checked whether the outcome was still uncertain and the rule could settle it. Neither received an answer key, live search or future batches in advance. An earlier source-coverage check had fetched FRED and Wikimedia observations. They were outside the review packets. Both reviewers used modern models, so remembered facts remain a risk.
+
+The [review file](data/2026Q1/audit.jsonl) preserves both reasons and the more conservative verdict for each question. Each row binds the entire original question, including the evidence references, to a SHA-256 digest. A pass means both reviewers accepted it. Review flags a gap in the evidence or terms. Exclude identifies a defect severe enough to remove the question from play. A weak source alone does not establish hindsight. The original questions stay intact.
 
 ## How the questions were made
 
@@ -30,7 +72,7 @@ This release contains questions only. Historical rulings and first-publication t
 
 **Limits of the reconstruction.** The calendar, searches, templates and thresholds were designed retrospectively. A dated index can contain later edits. Freezing the selector and checking timestamps reduce leakage risk but cannot eliminate hindsight in the candidate pool. The public files support day-by-day forecasting. Reproducing the selection itself requires the original private inputs.
 
-All 306 selections reproduced from the archived packets using normalized first-token embeddings with a 128-token limit. FRED and Wikimedia supplied observations for all 115 daily windows when checked. Historical vintages, exact release times and settlements require their own evidence.
+All 306 selections reproduced from the archived packets using normalized first-token embeddings with a 128-token limit. Of the 115 daily questions, 74 use archived FRED data, 31 use Wikimedia page views and 10 were void. Wikimedia supplies historical counts without a revision history.
 
 ### Which models predate a replay?
 
