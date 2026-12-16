@@ -8,6 +8,8 @@ Browse the [model catalogue](data/models.csv) or run `python -m src.models 2025-
 
 The generator checks supported model identifiers and the version returned by the provider. A date check says nothing about endpoint availability, prior messages, search terms, or the contents of retrieved documents. Keep the answer key and all later evidence outside the writer’s context.
 
+See [LLM Knowledge Cutoff Dates](https://github.com/HaoooWang/llm-knowledge-cutoff-dates) for reported dates, [Awesome Vintage LLMs](https://github.com/entanglr/awesome-vintage-llms) for historical models and [Knowledge Cutoff Benchmark](https://github.com/apoorvumang/knowledge-cutoff) for monthly recall tests. We can cite or repeat those tests for a specific model version. Poor recall after a date doesn’t rule out knowledge of a particular outcome.
+
 ## Why question timing matters
 
 Retrospective forecasting benchmarks that author questions *after* the evaluation window ends suffer from **ex-post selection and trivia leakage**:
