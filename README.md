@@ -4,7 +4,7 @@
 
 ### Which models predate a replay?
 
-Run `python -m src.models 2025-12-31` for a tab-separated catalogue with sources. The optional date tests whether a fixed version predates that day. A publisher’s knowledge cutoff can precede later tuning. For example, the November 2024 GPT-4o snapshot reports an October 2023 cutoff. We require the version itself to predate the day too. A reconstructed historical model like Talkie remains experimental. Its authors [report knowledge of post-1930 events](https://talkie-lm.com/).
+Browse the [model catalogue](data/models.csv) or run `python -m src.models 2025-12-31` to check a replay date. The optional date tests whether a fixed version predates that day. A publisher’s knowledge cutoff can precede later tuning. For example, the November 2024 GPT-4o snapshot reports an October 2023 cutoff. We require the version itself to predate the day too. A reconstructed historical model like Talkie remains experimental. Its authors [report knowledge of post-1930 events](https://talkie-lm.com/).
 
 The generator checks supported model identifiers and the version returned by the provider. A date check says nothing about endpoint availability, prior messages, search terms, or the contents of retrieved documents. Keep the answer key and all later evidence outside the writer’s context.
 
