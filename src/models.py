@@ -50,6 +50,9 @@ def results(name):
         yield from csv.DictReader(fp)
 
 
+CHECKS = {r["Model"]: r for r in results("checks")}
+
+
 def writing_counts(rows):
     """One opportunity per topic. Preserve abstentions and reviewer disagreements."""
     counts = defaultdict(lambda: [0, 0, 0, 0])  # offered, drafted, both passed, split
@@ -106,10 +109,12 @@ def frontier(day):
             yield row
 
 
-def pareto(day, benchmark, *, by_version=False):
-    """Earlier and higher is better. Keep exact ties, never infer a missing cutoff."""
+def pareto(day, benchmark, *, by_version=False, include_unavailable=False):
+    """Compare runnable versions by default. Keep ties and never infer a missing cutoff."""
     points = []
     for score, name, evidence in ranked(day, benchmark):
+        if not include_unavailable and CHECKS[name]["Access"] != "verified":
+            continue
         model = BY_NAME[name]
         when = model.snapshot if by_version else model.cutoff_bound()
         if when:
@@ -131,23 +136,31 @@ def main():
                        help="compare fixed versions released before the specified day")
     group.add_argument("--frontier", action="store_true", help="general capability records by release")
     group.add_argument("--pareto", choices=("eci", "forecastbench", "writing"),
-                       help="best score at each earlier reported cutoff among eligible versions")
+                       help="best score by cutoff among eligible versions verified to run")
     parser.add_argument("--by-version", action="store_true", help="use fixed version dates for --pareto")
+    parser.add_argument("--include-unavailable", action="store_true",
+                        help="include retired and unverified versions in --pareto")
     args = parser.parse_args()
     day = args.day.isoformat() if args.day else None
-    if args.by_version and not args.pareto:
-        parser.error("--by-version requires --pareto")
+    if (args.by_version or args.include_unavailable) and not args.pareto:
+        parser.error("--by-version and --include-unavailable require --pareto")
+    fields = ("Access", "Checked", "Test scope", "Published result")
     benchmark = args.pareto or args.rank
     if benchmark:
         if not day:
             parser.error("--rank and --pareto require a replay date")
-        rows = ((s, m, e) for _, s, m, e in pareto(day, benchmark, by_version=args.by_version)) \
-            if args.pareto else sorted(ranked(day, benchmark), reverse=True)
-        print("model", "cutoff", "fixed_by", benchmark, "evidence", sep="\t")
+        if args.pareto:
+            points = pareto(day, benchmark, by_version=args.by_version,
+                            include_unavailable=args.include_unavailable)
+            rows = ((s, m, e) for _, s, m, e in points)
+        else:
+            rows = sorted(ranked(day, benchmark), reverse=True)
+        print("model", "cutoff", "fixed_by", benchmark, "evidence", *fields, sep="\t")
         for score, name, evidence in rows:
             model = BY_NAME[name]
             value = f"{score:.1%}" if benchmark == "writing" else str(score)
-            print(name, model.cutoff or "-", model.snapshot, value, evidence, sep="\t")
+            print(name, model.cutoff or "-", model.snapshot, value, evidence,
+                  *(CHECKS[name][k] or "-" for k in fields), sep="\t")
         return
     if args.frontier:
         print("released\tmodel\tECI\tfixed_version")
@@ -161,10 +174,12 @@ def main():
     for column in columns:
         for score, name, _ in ranked(day or date.max.isoformat(), column):
             scores[name, column].append(f"{score:.1%}" if column == "writing" else str(score))
-    print("model", "cutoff", "basis", "snapshot", "predates_day", *columns, "source", "note", sep="\t")
+    print("model", "cutoff", "basis", "snapshot", "predates_day", *columns, *fields,
+          "test_source", "source", "note", sep="\t")
     for m in MODELS:
         print(m.name, m.cutoff or "-", m.basis, m.snapshot or "-",
               m.predates(day) if day else "-", *(", ".join(scores[m.name, k]) or "-" for k in columns),
+              *(CHECKS[m.name][k] or "-" for k in fields), CHECKS[m.name]["Source"] or "-",
               m.source, m.note, sep="\t")
 
 

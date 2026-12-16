@@ -3,31 +3,56 @@ from math import isfinite
 
 import pytest
 
-from src.models import BY_NAME, frontier, main, pareto, ranked, results, writing_counts
+from src.models import BY_NAME, CHECKS, frontier, main, pareto, ranked, results, writing_counts
 
 
 @pytest.mark.parametrize("metric", ["eci", "forecastbench", "writing"])
 @pytest.mark.parametrize("by_version", [False, True])
-def test_frontier_contains_every_nondominated_point(metric, by_version):
+@pytest.mark.parametrize("include_unavailable", [False, True])
+def test_frontier_contains_every_nondominated_point(metric, by_version, include_unavailable):
     day = "2025-12-31"
     points = []
     for score, name, evidence in ranked(day, metric):
         m = BY_NAME[name]
         when = m.snapshot if by_version else m.cutoff_bound()
-        if when:
+        if when and (include_unavailable or CHECKS[name]["Access"] == "verified"):
             points.append((when, score, name, evidence))
     expected = [p for p in points if not any(
         q[0] <= p[0] and q[1] >= p[1] and q[:2] != p[:2] for q in points)]
-    assert list(pareto(day, metric, by_version=by_version)) == sorted(expected)
+    assert list(pareto(day, metric, by_version=by_version,
+                       include_unavailable=include_unavailable)) == sorted(expected)
 
 
 def test_cutoff_precision_cannot_create_a_false_record():
     assert BY_NAME["claude-opus-4-5-20251101"].cutoff_bound() == "2025-08-31"
     records = [m for _, _, m, _ in pareto("2025-12-31", "eci")]
+    assert records == ["claude-3-opus-20240229", "gpt-4o-2024-11-20", "gpt-oss-120b",
+                       "gpt-5.1-2025-11-13", "gpt-5.2-pro-2025-12-11"]
+    records = [m for _, _, m, _ in pareto("2025-12-31", "eci", include_unavailable=True)]
     assert records == ["claude-3-opus-20240229", "o1-2024-12-17", "gpt-5-mini-2025-08-07",
                        "o3-pro-2025-06-10", "gpt-5-pro-2025-10-06", "gpt-5.2-pro-2025-12-11"]
     assert records[-1] not in {m for _, _, m, _ in pareto("2025-12-11", "eci")}
-    assert "gpt-4-0314" in {m for _, _, m, _ in pareto("2025-12-31", "eci", by_version=True)}
+    all_versions = pareto("2025-12-31", "eci", by_version=True, include_unavailable=True)
+    assert "gpt-4-0314" in {m for _, _, m, _ in all_versions}
+
+
+def test_access_and_cutoff_measurements_cover_each_catalogue_entry():
+    assert len(list(results("checks"))) == len(CHECKS) == len(BY_NAME)
+    for name, model in BY_NAME.items():
+        check = CHECKS[name]
+        assert date.fromisoformat(check["Checked"]) and check["Access evidence"]
+        assert check["Reported cutoff"] == (model.cutoff or "")
+        assert check["Access"] in {"verified", "unavailable", "alias", "family", "weights", "gated", "changed"}
+        assert check["Test scope"] in {"version", "family", "none"}
+        for column in ("Tested as", "Published result", "Source"):
+            assert bool(check[column]) == (check["Test scope"] != "none")
+        if check["Access"] == "verified":
+            assert model.snapshot and model.snapshot <= check["Checked"]
+    assert CHECKS["o1-2024-12-17"]["Access"] == "unavailable"
+    assert CHECKS["gemini-2.5-flash"]["Access"] == "changed"
+    assert CHECKS["gpt-4o-2024-08-06"]["Test scope"] == "version"
+    assert CHECKS["gpt-4o-2024-11-20"]["Test scope"] == "family"
+    assert CHECKS["gpt-5.2-pro-2025-12-11"]["Test scope"] == "none"
 
 
 def test_comparisons_respect_the_replay_clock_and_missing_scores():
@@ -71,15 +96,24 @@ def test_writing_counts_include_skips_and_refuse_unmatched_trials():
 
 def test_known_failures_are_only_diagnostics():
     rows = list(results("writing"))
-    assert len(rows) == 4 * 14 * 3
+    assert len(rows) == 12 * 33 + 4 * 9
     for row in rows:
         assert bool(row["Draft SHA256"]) == (row["Opus"] != "skip")
         assert len(row["Input SHA256"]) == 64
-    assert all(c[0] == 42 for c in writing_counts(rows).values())
-    sample = [r for r in rows if r["Sample"] != "diagnostic"]
+    diagnostic = writing_counts(r for r in rows if r["Sample"] == "diagnostic")
+    assert len(diagnostic) == 4 and all(c[0] == 9 for c in diagnostic.values())
+    sample = [r for r in rows if r["Sample"] == "calendar"]
+    assert len(sample) == 12 * 33 and len(writing_counts(sample)) == 12
     assert {date.fromisoformat(r["Day"]).weekday() for r in sample} == set(range(7))
     expected = {w: passed / 33 for w, (_, _, passed, _) in writing_counts(sample).items()}
     assert {w: score for score, w, _ in ranked("2025-12-31", "writing")} == expected
+    assert all(CHECKS[w]["Access"] == "verified" for w in expected)
+    routed = [dict(r, Writer=r["Requested"]) for r in results("writing-routed")]
+    assert len(routed) == 2 * 33
+    for r in routed:
+        assert CHECKS[r["Writer"]]["Access"] == "family" and r["Writer"] not in expected
+        assert r["Returned"] == "openai/" + r["Writer"][:-11]
+    assert len(writing_counts(sample + routed)) == 14
 
 
 def test_catalogue_shows_distinct_abilities_without_imputing_a_forecast(monkeypatch, capsys):

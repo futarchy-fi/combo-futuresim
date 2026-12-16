@@ -1,5 +1,7 @@
 Model,Cutoff,Meaning,Fixed version by,Source,Notes
 TimeCapsuleLLM London v2 1.2B,1875,corpus,,https://huggingface.co/haykgrigorian/TimeCapsuleLLM-London-1800-1875-v2-1.2B,London texts from 1800 to 1875.
+Mr. Chatterbox original 340M,1899,corpus,,https://huggingface.co/tventurella/mr_chatterbox_model,British texts from 1837 to 1899.
+GPT-1900 D34 SFT period,1900,target,,https://huggingface.co/mhla/gpt1900-d34-sft-period,Historical base with period-style instruction tuning. History-Event reports GPT-1900 SFT without specifying the checkpoint.
 TypewriterLM 7.24B,1913,target,,https://arxiv.org/abs/2606.02991,The authors evaluated recall of later events. Treat as an experimental reconstruction.
 talkie-1930-13b-base,1930-12-31,target,,https://talkie-lm.com/,The authors report knowledge of WWII and the United Nations in the 13B model.
 talkie-1930-13b-it,1930-12-31,target,,https://talkie-lm.com/,Also used Claude Sonnet 4.6 feedback and synthetic chats with Opus 4.6.
