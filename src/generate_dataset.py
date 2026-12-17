@@ -23,7 +23,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from src.epochal_client import EpochalClient, load_secret
+from src.epochal_client import EpochalClient
 from src.models import BY_NAME
 
 # Only named versions supported by this generator. The research catalogue is
@@ -181,12 +181,16 @@ def call_chat_llm(
 
     if provider == "openrouter":
         url = "https://openrouter.ai/api/v1/chat/completions"
-        api_key = load_secret("OPENROUTER_API_KEY", "openrouter-api-key")
+        key_name = "OPENROUTER_API_KEY"
     elif provider == "openai":
         url = "https://api.openai.com/v1/chat/completions"
-        api_key = load_secret("OPENAI_API_KEY", "openai-mats-general")
+        key_name = "OPENAI_API_KEY"
     else:
         raise ValueError(f"Unsupported provider: {provider!r}")
+
+    api_key = os.environ.get(key_name, "").strip()
+    if not api_key:
+        raise RuntimeError(f"Set {key_name} explicitly to enable paid {provider} requests")
 
     payload = {
         "model": model,

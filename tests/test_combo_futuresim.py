@@ -382,10 +382,23 @@ def test_snapshot_date_is_stricter_than_reported_knowledge() -> None:
         assert_pre_2026_model("anthropic/claude-sonnet-4.5")
 
 
+@pytest.mark.parametrize("model,key", [
+    ("gpt-4o-2024-11-20", "OPENAI_API_KEY"),
+    ("openai/gpt-4o-2024-11-20", "OPENROUTER_API_KEY"),
+])
+def test_missing_model_key_stops_before_secret_lookup_or_request(monkeypatch, model, key):
+    from src import epochal_client, generate_dataset as gen
+    monkeypatch.delenv(key, raising=False)
+    monkeypatch.setattr(epochal_client.subprocess, "check_output", lambda *a, **kw: pytest.fail("vault"))
+    monkeypatch.setattr(gen.urllib.request, "urlopen", lambda *a, **kw: pytest.fail("network"))
+    with pytest.raises(RuntimeError, match=key):
+        gen.call_chat_llm(model, "system", "user")
+
+
 def test_refuse_unexpected_model_before_using_its_questions(monkeypatch) -> None:
     from io import BytesIO
     from src import generate_dataset as gen
-    monkeypatch.setattr(gen, "load_secret", lambda *_: "test")
+    monkeypatch.setenv("OPENAI_API_KEY", "test")
     monkeypatch.setattr(gen.urllib.request, "urlopen", lambda *a, **kw: BytesIO(b'{"model":"different"}'))
     with pytest.raises(ValueError, match="different"):
         gen.call_chat_llm("gpt-4o-2024-11-20", "system", "user")
