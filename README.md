@@ -14,6 +14,32 @@
 | [Historical agents, Q1](data/2026Q1/historical/browse.csv) | A 2025 model working forward one day at a time | 161 first-review proposals, 28 screened for forecasting, no rulings yet |
 | [Curated](data/2026Q1/browse.csv) | A retrospectively designed calendar and templates ranked against dated evidence | 306 proposals, 234 blind passes, 287 with supplemental evidence |
 
+## 2026 research calendar
+
+[Daily model assignments](data/2026/calendar.csv) cover a December 31, 2025 warm-up and all 365 days of 2026. These are planned research assignments. The year’s questions are still being collected.
+
+The **control** keeps GPT-5.2 Pro and Claude Opus 4.5 throughout. The **rolling pair** changes one researcher at a time. If a version appears in both pairs on the same day, run it once. For comparisons between versions, use the same day's reading and let each researcher choose its own follow-up searches.
+
+| First UTC day | GPT | Claude |
+| --- | --- | --- |
+| Dec 31, 2025 | 5.2 Pro | Opus 4.5 |
+| Feb 6, 2026 | 5.2 Pro | **Opus 4.6** |
+| Mar 6 | **5.4 Pro** | Opus 4.6 |
+| Apr 17 | 5.4 Pro | **Opus 4.7** |
+| Apr 24 | **5.5 Pro** | Opus 4.7 |
+| May 29 | 5.5 Pro | **Opus 4.8** |
+| Jun 10 | 5.5 Pro | **Fable 5** |
+| Jul 25 | 5.5 Pro | **Opus 5** |
+| Sep 2 | 5.5 Pro | **Fable 5.1** |
+| Sep 23 | 5.5 Pro | **Opus 5.5** |
+| Nov 10 | 5.5 Pro | **Fable 5.2** |
+
+Use the first complete UTC day after both the fixed release and the latest possible reported cutoff. A release on February 5 first enters on February 6. [Anthropic documents fixed IDs](https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions) from 4.6 onward. The GPT series uses dated [5.2](https://developers.openai.com/api/docs/models/gpt-5.2-pro), [5.4](https://developers.openai.com/api/docs/models/gpt-5.4-pro) and [5.5](https://developers.openai.com/api/docs/models/gpt-5.5-pro) snapshots. We checked exact IDs by inference. A provider can change its serving infrastructure. Reported cutoffs and version checks cannot prove perfect historical isolation.
+
+Run `python -m src.discovery 2026` to reproduce the calendar. [The roster](src/discovery.py) is fixed separately from retrospective capability scores. Only completed days can start. A missing version or a mismatched response puts its work on hold. The same time restrictions apply to any later drafting and screening of questions. A modern forecaster who has learned the answers cannot be scored as a historical entrant.
+
+Each researcher starts fresh with a shared news selection and can request additional reading through Epochal Time Portal at 23:59:59 UTC. Check the returned archive time and publication dates. Exclude material with an explicit later publication or update date. Archive metadata can miss revisions. Preserve the evidence and the original questions privately before checking duplicates or drafting market terms. Outcomes stay separate. Record gaps even if every candidate on a date fails review.
+
 ## GPT-4o after release
 
 [OpenAI](https://developers.openai.com/api/docs/models/gpt-4o) lists October 1, 2023 as the knowledge cutoff. [LLMLagBench](https://arxiv.org/pdf/2511.12116#page=8) found a break on October 29 for this exact version. The model evaded about 99% of the later news questions. A [separate coding study](https://arxiv.org/pdf/2608.02985#page=11) detected a change at October 2023 and none at five other tested dates. Together they support an approximate month. Neither identifies the last fact the model learned. We start after the fixed version appeared on August 6, 2024 to reduce the risk of later tuning leaking into earlier questions.
@@ -135,7 +161,7 @@ For example, Epoch reports 100% for both Astra models on OTIS Mock AIME, but 84%
 
 Read the [yellow staircase](data/charts/composed.png) for the best score at or before each cutoff. Solid steps use identifiable, downloadable weights or verified API versions. Dashed steps add live aliases that completed the shared test. Their underlying versions can change. Unavailable models such as o1 stay visible. Dates are spaced unevenly and year ticks mark December 31. A training target, publisher claim or measured fall in recall can all miss later knowledge.
 
-**50 published scores and 23 estimates.** We use [Epoch's score](data/eci.csv) whenever we have a match and a cutoff. For the rest we require an identifiable checkpoint and [both older tests](data/reasoning.csv) from one report. Hollow blue marks are our estimates. We fit a straight line on [49 overlapping models](data/eci-overlap.csv), giving `7.1954 + 1.2706 × mean accuracy in percent`. HellaSwag and ARC-Challenge each get half the weight. The modern end of the curve uses published scores directly.
+**56 published scores and 23 estimates.** We use [Epoch's score](data/eci.csv) whenever we have a match and a cutoff. For the rest we require an identifiable checkpoint and [both older tests](data/reasoning.csv) from one report. Hollow blue marks are our estimates. We fit a straight line on [49 overlapping models](data/eci-overlap.csv), giving `7.1954 + 1.2706 × mean accuracy in percent`. HellaSwag and ARC-Challenge each get half the weight. The modern end of the curve uses published scores directly.
 
 Leaving one model out at a time, median absolute error was **7.0 index points**, compared with 11.6 using HellaSwag alone on the same models. When we fit only on the 39 highest two-test averages and predicted the lowest ten, the median miss doubled to **14 points**. Epoch uses both tests itself. Related models and differing test settings limit both checks. Squares extrapolate below the observed 41.40–92.25% range. Their error is unknown. Talkie at about 61 and GPT-2 XL at about 56 are too close for a confident ranking.
 
@@ -150,9 +176,9 @@ python -m src.capability --live --hellaswag  # single-test comparison
 | [Frontier](data/charts/capability.png) | Vertical axis | Who can set a record? |
 | --- | --- | --- |
 | Blue · historical weights | Mean accuracy on HellaSwag and ARC-Challenge, equally weighted | 22 identifiable checkpoints with readable files and both tests in one report. Eight set records. File access alone cannot verify a run. |
-| Green · verified APIs | [Epoch Capabilities Index](data/eci.csv), in points | 18 fixed versions returned the requested identifier and a completion. Six set records. The other 27 scored entries with a cutoff remain visible. |
+| Green · verified APIs | [Epoch Capabilities Index](data/eci.csv), in points | 25 fixed versions returned the requested identifier and a completion. Nine set records. The other 26 scored entries with a cutoff remain visible. |
 
-**GPT-5.5 Pro leads the verified APIs at 162.56.** It came out in April 2026. For the December 31, 2025 replay, the best available score is **GPT-5.2 Pro at 157.28**. The green line uses reported cutoffs. A model's release date determines when it can first enter a replay. The higher GPT-6.3 Astra point is an unpinned alias. Red crosses include o1. Some markers overlap. Thin bars give Epoch's published intervals on the frontier.
+**Claude Fable 5.2 leads the verified APIs at 172.26.** It came out in November 2026. For the December 31, 2025 replay, the best available score is **GPT-5.2 Pro at 157.28**. The green line uses reported cutoffs. A model's release date determines when it can first enter a replay. We lack evidence that the higher GPT-6.3 Astra point represents a fixed version. Red crosses include o1. Some markers overlap. Thin bars give Epoch's published intervals on the frontier.
 
 ```sh
 python -m src.models --weights
@@ -225,7 +251,7 @@ For a historical replay, check the [frontier by version date](data/charts/versio
 
 ### Does the cutoff hold up?
 
-The [evidence table](data/checks.csv) covers all 63 entries. Fourteen have a test of the named version, 17 have only related or unpinned results and 32 have no match in the sources below. The table preserves the tested identifier and source. A decline in recall cannot establish the last date in the training data. Keep the fixed-version check even when a study finds a much earlier decline.
+The [evidence table](data/checks.csv) covers all 69 entries. Fourteen have a test of the named version, 17 have only related or unpinned results and 38 have no match in the sources below. The table preserves the tested identifier and source. A decline in recall cannot establish the last date in the training data. Keep the fixed-version check even when a study finds a much earlier decline.
 
 - [LLMLagBench](https://arxiv.org/abs/2511.12116) measures the faithfulness of answers about dated events. We took the last change point and the mean scores either side of it from the [published series](https://huggingface.co/spaces/pelcra/llmlagbench/blob/8405193efb7b837ab2009037add3d156cacd03b8/data/leaderboard_graph_data.json). GPT-OSS 120B scored only 0.72 out of 2 even before its drop. Weak recall offers little reassurance about leakage.
 - [History-Event, table 3](https://arxiv.org/html/2606.02991#S5.T3) reports recall before and after each historical target. The early panel uses the relaxed criterion. Talkie IT recalled 53.3% before its boundary and 0.9% afterward. TimeCapsule scored 0.5% and 0.0%. Topic sets differ by era. These later reconstructions have downloadable weights and no comparable Epoch score. The chart breaks the time axis between 1930 and 2023.
