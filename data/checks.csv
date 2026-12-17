@@ -58,7 +58,13 @@ gpt-5.5-2026-04-23,2026-12-16,verified,OpenAI returned the requested ID on a sho
 gpt-5.5-pro-2026-04-23,2026-12-16,verified,OpenAI returned the requested ID on a short test.,2025-12-01,none,,,
 gpt-6-astra,2026-12-16,alias,OpenAI returned the requested ID on a short test.,2026-04-30,none,,,
 gpt-6.3-astra,2026-12-16,alias,OpenAI returned the requested ID on a short test.,2026-05-18,none,,,
-claude-opus-5-5,2026-12-16,alias,Anthropic returned the requested ID on a short test.,2026-06,family,claude-opus-5-5,"Knowledge Cutoff Bench passed 50/50 latest API tasks. Code only, no date estimate.",https://github.com/Jivraj-18/knowledge-cutoff-bench/blob/1bf687730128342d4733afdfedb574b2116f71f5/results/claude-opus-5-5/medium/runs.jsonl
+claude-opus-5-5,2026-12-17,verified,Anthropic returned the requested ID on a short test.,2026-06,family,claude-opus-5-5,"Knowledge Cutoff Bench passed 50/50 latest API tasks. Code only, no date estimate.",https://github.com/Jivraj-18/knowledge-cutoff-bench/blob/1bf687730128342d4733afdfedb574b2116f71f5/results/claude-opus-5-5/medium/runs.jsonl
 gemini-3-flash-preview,2026-12-16,alias,Google returned the requested ID on a short test.,,family,gemini-3-flash-preview,CutoffDateTesting flagged 0/47 deaths in Sep-Dec 2025 as known (0 missing). No control for guessing.,https://github.com/boasbakker/CutoffDateTesting/blob/64e46480c41c636263c7044984824173427d02d0/results/gemini-3-flash-preview_2020-01-01_to_2025-12-31_topmonth-100_minviews-500000.csv
 gemini-3-pro-preview,2026-12-16,unavailable,Google inference returned 404.,,family,google/gemini-3-pro-preview,"LLMLagBench last break 2024-12-16, faithfulness 1.78 to 0.03 out of 2.",https://huggingface.co/spaces/pelcra/llmlagbench/blob/8405193efb7b837ab2009037add3d156cacd03b8/data/leaderboard_graph_data.json
 gemini-4-argon,2026-12-16,unavailable,Google inference returned 404.,,family,gemini-4-argon,Knowledge Cutoff Benchmark direct recall threshold 2025-01.,https://github.com/apoorvumang/knowledge-cutoff/blob/958bd21df1a2346471453972232f930ff0791af4/docs/index.html
+claude-fable-5-1,2026-12-17,verified,Anthropic returned this exact ID and a completion.,2026-06,none,,,
+claude-fable-5-2,2026-12-17,verified,Anthropic returned this exact ID and a completion.,2026-06,none,,,
+claude-fable-5,2026-12-17,verified,Anthropic returned this exact ID and a completion.,2026-01,none,,,
+claude-opus-4-7,2026-12-17,verified,Anthropic returned this exact ID and a completion.,2026-01,none,,,
+claude-opus-4-8,2026-12-17,verified,Anthropic returned this exact ID and a completion.,2026-01,none,,,
+claude-opus-5,2026-12-17,verified,Anthropic returned this exact ID and a completion.,2026-05,none,,,

@@ -58,7 +58,13 @@ gpt-5.5-2026-04-23,2025-12-01,knowledge,2026-04-23,https://developers.openai.com
 gpt-5.5-pro-2026-04-23,2025-12-01,knowledge,2026-04-23,https://developers.openai.com/api/docs/models/gpt-5.5-pro,
 gpt-6-astra,2026-04-30,knowledge,,https://developers.openai.com/api/docs/models/gpt-6-astra,
 gpt-6.3-astra,2026-05-18,knowledge,,https://developers.openai.com/api/docs/models/gpt-6.3-astra,
-claude-opus-5-5,2026-06,training,,https://platform.claude.com/docs/en/models/opus-5-5/overview,
+claude-opus-5-5,2026-06,training,2026-09-22,https://platform.claude.com/docs/en/models/opus-5-5/overview,
 gemini-3-flash-preview,,unknown,,https://ai.google.dev/gemini-api/docs/deprecations,Unpinned preview.
 gemini-3-pro-preview,,unknown,,https://ai.google.dev/gemini-api/docs/deprecations,"Unpinned preview. Shut down on March 9, 2026."
 gemini-4-argon,,unknown,,https://ai.google.dev/gemini-api/docs/models/gemini-4-argon,A latest update date does not establish training coverage.
+claude-fable-5-1,2026-06,training,2026-09-01,https://platform.claude.com/docs/en/models/fable-5-1/overview,
+claude-fable-5-2,2026-06,training,2026-11-09,https://platform.claude.com/docs/en/models/fable-5-2/overview,
+claude-fable-5,2026-01,training,2026-06-09,https://platform.claude.com/docs/en/models/fable-5/overview,
+claude-opus-4-7,2026-01,training,2026-04-16,https://platform.claude.com/docs/en/models/opus-4-7/overview,
+claude-opus-4-8,2026-01,training,2026-05-28,https://platform.claude.com/docs/en/models/opus-4-8/overview,
+claude-opus-5,2026-05,training,2026-07-24,https://platform.claude.com/docs/en/models/opus-5/overview,

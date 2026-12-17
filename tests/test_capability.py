@@ -71,9 +71,10 @@ def test_weights_cannot_be_filtered_as_historical_versions(monkeypatch, capsys):
 
 def test_verified_api_records_change_with_the_replay_date():
     recent = list(pareto("2026-12-17", "eci"))
-    assert len(recent) == 6
+    assert len(recent) == 9
     assert all(CHECKS[name]["Access"] == "verified" for _, _, name, _ in recent)
-    assert recent[-1][:3] == ("2025-12-01", 162.56, "gpt-5.5-pro-2026-04-23")
+    assert recent[-4][:3] == ("2025-12-01", 162.56, "gpt-5.5-pro-2026-04-23")
+    assert recent[-1][:3] == ("2026-06-30", 172.26, "claude-fable-5-2")
     assert list(pareto("2025-12-31", "eci"))[-1][2] == "gpt-5.2-pro-2025-12-11"
 
 
@@ -84,8 +85,8 @@ def test_published_index_takes_priority_and_estimates_have_two_tests():
     assert bounds == (41.4, 92.25)
     assert error == pytest.approx(6.99, abs=.01)
     points = {p.name: p for p in composed()}
-    assert len(points) == len(list(composed())) == 73
-    assert sum(p.basis == "Epoch" for p in points.values()) == 50
+    assert len(points) == len(list(composed())) == 79
+    assert sum(p.basis == "Epoch" for p in points.values()) == 56
     assert points["claude-3-opus-20240229"].score == 125.69
     assert points["tiiuae/falcon-40b"].score == 91.76
     assert points["openai-community/gpt2-xl"].basis == "extrapolation"
